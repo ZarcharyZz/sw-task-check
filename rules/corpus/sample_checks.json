@@ -1,0 +1,163 @@
+{
+  "jurisdiction": "CN",
+  "domain": "software",
+  "sectionsFound": [
+    "abstract",
+    "background",
+    "brief_description_of_drawings",
+    "claims",
+    "description",
+    "drawings",
+    "embodiments",
+    "invention_content",
+    "technical_field"
+  ],
+  "sectionHeadings": [
+    {
+      "offset": 0,
+      "key": "abstract",
+      "heading": "说明书摘要"
+    },
+    {
+      "offset": 319,
+      "key": "claims",
+      "heading": "权利要求书"
+    },
+    {
+      "offset": 3967,
+      "key": "description",
+      "heading": "说明书"
+    },
+    {
+      "offset": 4003,
+      "key": "technical_field",
+      "heading": "技术领域"
+    },
+    {
+      "offset": 4055,
+      "key": "background",
+      "heading": "背景技术"
+    },
+    {
+      "offset": 4209,
+      "key": "invention_content",
+      "heading": "发明内容"
+    },
+    {
+      "offset": 5524,
+      "key": "brief_description_of_drawings",
+      "heading": "附图说明"
+    },
+    {
+      "offset": 5889,
+      "key": "embodiments",
+      "heading": "具体实施方式"
+    },
+    {
+      "offset": 25718,
+      "key": "drawings",
+      "heading": "说明书附图"
+    }
+  ],
+  "expressionInventory": {
+    "figures": {
+      "sheetNumbers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "briefDescriptionNumbers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "bodyCitedNumbers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "abstractFigureNumbers": [],
+      "numeralsInText": [
+        {
+          "numeral": "702",
+          "name": "收益信息确定模块"
+        },
+        {
+          "numeral": "704",
+          "name": "收益调节模块"
+        },
+        {
+          "numeral": "705",
+          "name": "智能体控制模块"
+        },
+        {
+          "numeral": "702",
+          "name": "收益信息确定模块"
+        },
+        {
+          "numeral": "704",
+          "name": "收益调节模块"
+        },
+        {
+          "numeral": "704",
+          "name": "收益调节模块"
+        },
+        {
+          "numeral": "705",
+          "name": "智能体控制模块"
+        },
+        {
+          "numeral": "801",
+          "name": "处理器"
+        },
+        {
+          "numeral": "804",
+          "name": "过总线"
+        },
+        {
+          "numeral": "809",
+          "name": "通信装置"
+        }
+      ],
+      "numeralsInDrawings": []
+    },
+    "formulas": {
+      "numberedFormulas": [],
+      "mathLineCount": 0,
+      "sampleMathLines": [],
+      "definitionBlocks": 28
+    },
+    "molecularFormulas": {
+      "molecularFormulas": [],
+      "generalFormulaMarkers": [],
+      "substituentVariables": []
+    },
+    "sequences": {
+      "seqIds": [],
+      "hasSequenceListing": false
+    }
+  },
+  "issues": [],
+  "stats": {
+    "chars": 25773,
+    "claimCount": 16,
+    "issueCount": 0,
+    "highSeverity": 0,
+    "unitOccurrences": {}
+  }
+}

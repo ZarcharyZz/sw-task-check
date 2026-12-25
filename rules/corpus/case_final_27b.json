@@ -1,0 +1,60 @@
+{
+  "result": "不通过",
+  "issues": [
+    {
+      "ruleId": "E01",
+      "category": "附图缺失",
+      "severity": "高",
+      "description": "说明书及正文引用了图2和图21，但说明书附图中未包含对应图片，导致技术方案无法理解。",
+      "location": "附图说明、正文"
+    },
+    {
+      "ruleId": "I03",
+      "category": "缺乏书面依据",
+      "severity": "高",
+      "description": "权利要求中限定的参数值（如100mg, 120mg, 15.3mg等）在说明书中未找到对应记载，违反充分公开及支持原则。",
+      "location": "权利要求书"
+    },
+    {
+      "ruleId": "F04",
+      "category": "用语不规范",
+      "severity": "中",
+      "description": "权利要求3、12、14、17中包含“约”、“例如”等不确定词汇及多余括号，导致保护范围不清晰。",
+      "location": "权利要求书"
+    },
+    {
+      "ruleId": "I02",
+      "category": "引用关系不清",
+      "severity": "中",
+      "description": "权利要求6-9中的“所述疾病”及11-17中的“所述依匹哌唑凝胶单位剂型”需核对是否已在先正确引出。",
+      "location": "权利要求书"
+    },
+    {
+      "ruleId": "E01",
+      "category": "附图标记混乱",
+      "severity": "中",
+      "description": "附图标记5050、10、14、30等对应多个名称，存在数字误匹配风险，需人工确认。",
+      "location": "说明书附图"
+    },
+    {
+      "ruleId": "E02",
+      "category": "公式不规范",
+      "severity": "低",
+      "description": "检出数学式未编号且变量未定义。",
+      "location": "说明书正文"
+    },
+    {
+      "ruleId": "I01",
+      "category": "术语未定义",
+      "severity": "低",
+      "description": "“质谱”与“MS”同时出现，未见首次定义。",
+      "location": "说明书正文"
+    },
+    {
+      "ruleId": "DRAFT_POLLUTION",
+      "category": "草稿污染",
+      "severity": "高",
+      "description": "附图说明及说明书附图中包含修订叠加字符、未删除的批注（如“考虑是否..."
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "result": "需修改",
+  "issues": [
+    {
+      "ruleId": "F04",
+      "category": "形式表达",
+      "severity": "中",
+      "description": "权利要求3中使用了‘约’等不确定表述，不符合形式表达规范。",
+      "evidence": "权利要求3中出现‘约50:50至约75:25’等表述。",
+      "location": "权利要求3"
+    },
+    {
+      "ruleId": "F04",
+      "category": "形式表达",
+      "severity": "低",
+      "description": "权利要求3中括号使用不规范，可能影响理解。",
+      "evidence": "权利要求3中出现‘乳酸（丙交酯）与乙醇酸（乙交酯）’等括号使用。",
+      "location": "权利要求3"
+    },
+    {
+      "ruleId": "C08",
+      "category": "清楚完整",
+      "severity": "高",
+      "description": "权利要求15中提及的AUC0-24h数据在说明书中未明确提供，可能影响权利要求的支持性。",
+      "evidence": "权利要求15中提到‘AUC0-24h’，但说明书中未提供相关数据。",
+      "location": "权利要求15"
+    },
+    {
+      "ruleId": "I01",
+      "category": "前后一致",
+      "severity": "中",
+      "description": "权利要求5中‘依匹哌唑凝胶单位剂型’的表述与前文不一致，可能影响术语一致性。",
+      "evidence": "权利要求5中首次出现‘依匹哌唑凝胶单位剂型’，但未在前文明确定义。",
+      "location": "权利要求5"
+    },
+    {
+      "ruleId": "F01",
+      "category": "形式表达",
+      "severity": "低",
+      "description": "说明书未明确包含‘附图说明’部分，可能影响形式完整性。",
+      "evidence": "结构化表达识别清单中‘附图说明’部分未与附图编号完全对应。",
+      "location": "说明书"
+    }
+  ],
+  "summary": "申请文件存在形式表达、清楚完整、前后一致及附图说明方面的若干问题，需进行修改以符合中国CNIPA的审查要求。",
+  "expressionNotes": ""
+}

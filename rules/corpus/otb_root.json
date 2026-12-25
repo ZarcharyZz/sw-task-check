@@ -1,0 +1,210 @@
+[
+  {
+    "name": ".gitattributes",
+    "path": ".gitattributes",
+    "sha": "42a52f9132d2507c6d0f35a15132043f525ff8bc",
+    "size": 321,
+    "url": "https://api.github.com/repos/yebuqiu/open-termbank/contents/.gitattributes?ref=main",
+    "html_url": "https://github.com/yebuqiu/open-termbank/blob/main/.gitattributes",
+    "git_url": "https://api.github.com/repos/yebuqiu/open-termbank/git/blobs/42a52f9132d2507c6d0f35a15132043f525ff8bc",
+    "download_url": "https://raw.githubusercontent.com/yebuqiu/open-termbank/main/.gitattributes",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/yebuqiu/open-termbank/contents/.gitattributes?ref=main",
+      "git": "https://api.github.com/repos/yebuqiu/open-termbank/git/blobs/42a52f9132d2507c6d0f35a15132043f525ff8bc",
+      "html": "https://github.com/yebuqiu/open-termbank/blob/main/.gitattributes"
+    }
+  },
+  {
+    "name": ".github",
+    "path": ".github",
+    "sha": "515dc614e9f413ec1cdcc429fa4551be3c053702",
+    "size": 0,
+    "url": "https://api.github.com/repos/yebuqiu/open-termbank/contents/.github?ref=main",
+    "html_url": "https://github.com/yebuqiu/open-termbank/tree/main/.github",
+    "git_url": "https://api.github.com/repos/yebuqiu/open-termbank/git/trees/515dc614e9f413ec1cdcc429fa4551be3c053702",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/yebuqiu/open-termbank/contents/.github?ref=main",
+      "git": "https://api.github.com/repos/yebuqiu/open-termbank/git/trees/515dc614e9f413ec1cdcc429fa4551be3c053702",
+      "html": "https://github.com/yebuqiu/open-termbank/tree/main/.github"
+    }
+  },
+  {
+    "name": ".gitignore",
+    "path": ".gitignore",
+    "sha": "20e181449061967837fd8ab23c2bc28c74639858",
+    "size": 214,
+    "url": "https://api.github.com/repos/yebuqiu/open-termbank/contents/.gitignore?ref=main",
+    "html_url": "https://github.com/yebuqiu/open-termbank/blob/main/.gitignore",
+    "git_url": "https://api.github.com/repos/yebuqiu/open-termbank/git/blobs/20e181449061967837fd8ab23c2bc28c74639858",
+    "download_url": "https://raw.githubusercontent.com/yebuqiu/open-termbank/main/.gitignore",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/yebuqiu/open-termbank/contents/.gitignore?ref=main",
+      "git": "https://api.github.com/repos/yebuqiu/open-termbank/git/blobs/20e181449061967837fd8ab23c2bc28c74639858",
+      "html": "https://github.com/yebuqiu/open-termbank/blob/main/.gitignore"
+    }
+  },
+  {
+    "name": ".zenodo.json",
+    "path": ".zenodo.json",
+    "sha": "eeefae30448df3551de7f4afe1a7935d4cba143f",
+    "size": 1019,
+    "url": "https://api.github.com/repos/yebuqiu/open-termbank/contents/.zenodo.json?ref=main",
+    "html_url": "https://github.com/yebuqiu/open-termbank/blob/main/.zenodo.json",
+    "git_url": "https://api.github.com/repos/yebuqiu/open-termbank/git/blobs/eeefae30448df3551de7f4afe1a7935d4cba143f",
+    "download_url": "https://raw.githubusercontent.com/yebuqiu/open-termbank/main/.zenodo.json",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/yebuqiu/open-termbank/contents/.zenodo.json?ref=main",
+      "git": "https://api.github.com/repos/yebuqiu/open-termbank/git/blobs/eeefae30448df3551de7f4afe1a7935d4cba143f",
+      "html": "https://github.com/yebuqiu/open-termbank/blob/main/.zenodo.json"
+    }
+  },
+  {
+    "name": "CITATION.cff",
+    "path": "CITATION.cff",
+    "sha": "d9dda99aa539e5e8681c143372b925938c807ab6",
+    "size": 462,
+    "url": "https://api.github.com/repos/yebuqiu/open-termbank/contents/CITATION.cff?ref=main",
+    "html_url": "https://github.com/yebuqiu/open-termbank/blob/main/CITATION.cff",
+    "git_url": "https://api.github.com/repos/yebuqiu/open-termbank/git/blobs/d9dda99aa539e5e8681c143372b925938c807ab6",
+    "download_url": "https://raw.githubusercontent.com/yebuqiu/open-termbank/main/CITATION.cff",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/yebuqiu/open-termbank/contents/CITATION.cff?ref=main",
+      "git": "https://api.github.com/repos/yebuqiu/open-termbank/git/blobs/d9dda99aa539e5e8681c143372b925938c807ab6",
+      "html": "https://github.com/yebuqiu/open-termbank/blob/main/CITATION.cff"
+    }
+  },
+  {
+    "name": "CONTRIBUTING.md",
+    "path": "CONTRIBUTING.md",
+    "sha": "2eccb879da6090d95b5b719f44cc8798e9bfb394",
+    "size": 3037,
+    "url": "https://api.github.com/repos/yebuqiu/open-termbank/contents/CONTRIBUTING.md?ref=main",
+    "html_url": "https://github.com/yebuqiu/open-termbank/blob/main/CONTRIBUTING.md",
+    "git_url": "https://api.github.com/repos/yebuqiu/open-termbank/git/blobs/2eccb879da6090d95b5b719f44cc8798e9bfb394",
+    "download_url": "https://raw.githubusercontent.com/yebuqiu/open-termbank/main/CONTRIBUTING.md",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/yebuqiu/open-termbank/contents/CONTRIBUTING.md?ref=main",
+      "git": "https://api.github.com/repos/yebuqiu/open-termbank/git/blobs/2eccb879da6090d95b5b719f44cc8798e9bfb394",
+      "html": "https://github.com/yebuqiu/open-termbank/blob/main/CONTRIBUTING.md"
+    }
+  },
+  {
+    "name": "LICENSE",
+    "path": "LICENSE",
+    "sha": "f1e35517767bf97e6913b20e6e115d43093355dc",
+    "size": 11542,
+    "url": "https://api.github.com/repos/yebuqiu/open-termbank/contents/LICENSE?ref=main",
+    "html_url": "https://github.com/yebuqiu/open-termbank/blob/main/LICENSE",
+    "git_url": "https://api.github.com/repos/yebuqiu/open-termbank/git/blobs/f1e35517767bf97e6913b20e6e115d43093355dc",
+    "download_url": "https://raw.githubusercontent.com/yebuqiu/open-termbank/main/LICENSE",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/yebuqiu/open-termbank/contents/LICENSE?ref=main",
+      "git": "https://api.github.com/repos/yebuqiu/open-termbank/git/blobs/f1e35517767bf97e6913b20e6e115d43093355dc",
+      "html": "https://github.com/yebuqiu/open-termbank/blob/main/LICENSE"
+    }
+  },
+  {
+    "name": "PUBLISHING.md",
+    "path": "PUBLISHING.md",
+    "sha": "f6ec7cb528976e1caa87951da2f85aceaa1bb2be",
+    "size": 1986,
+    "url": "https://api.github.com/repos/yebuqiu/open-termbank/contents/PUBLISHING.md?ref=main",
+    "html_url": "https://github.com/yebuqiu/open-termbank/blob/main/PUBLISHING.md",
+    "git_url": "https://api.github.com/repos/yebuqiu/open-termbank/git/blobs/f6ec7cb528976e1caa87951da2f85aceaa1bb2be",
+    "download_url": "https://raw.githubusercontent.com/yebuqiu/open-termbank/main/PUBLISHING.md",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/yebuqiu/open-termbank/contents/PUBLISHING.md?ref=main",
+      "git": "https://api.github.com/repos/yebuqiu/open-termbank/git/blobs/f6ec7cb528976e1caa87951da2f85aceaa1bb2be",
+      "html": "https://github.com/yebuqiu/open-termbank/blob/main/PUBLISHING.md"
+    }
+  },
+  {
+    "name": "README.md",
+    "path": "README.md",
+    "sha": "d8a32ffb96ea1571a6ee14c8192db0eef474cfc5",
+    "size": 9094,
+    "url": "https://api.github.com/repos/yebuqiu/open-termbank/contents/README.md?ref=main",
+    "html_url": "https://github.com/yebuqiu/open-termbank/blob/main/README.md",
+    "git_url": "https://api.github.com/repos/yebuqiu/open-termbank/git/blobs/d8a32ffb96ea1571a6ee14c8192db0eef474cfc5",
+    "download_url": "https://raw.githubusercontent.com/yebuqiu/open-termbank/main/README.md",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/yebuqiu/open-termbank/contents/README.md?ref=main",
+      "git": "https://api.github.com/repos/yebuqiu/open-termbank/git/blobs/d8a32ffb96ea1571a6ee14c8192db0eef474cfc5",
+      "html": "https://github.com/yebuqiu/open-termbank/blob/main/README.md"
+    }
+  },
+  {
+    "name": "data",
+    "path": "data",
+    "sha": "da538894d0ca81cf0033da4d3bc03cd0899547fb",
+    "size": 0,
+    "url": "https://api.github.com/repos/yebuqiu/open-termbank/contents/data?ref=main",
+    "html_url": "https://github.com/yebuqiu/open-termbank/tree/main/data",
+    "git_url": "https://api.github.com/repos/yebuqiu/open-termbank/git/trees/da538894d0ca81cf0033da4d3bc03cd0899547fb",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/yebuqiu/open-termbank/contents/data?ref=main",
+      "git": "https://api.github.com/repos/yebuqiu/open-termbank/git/trees/da538894d0ca81cf0033da4d3bc03cd0899547fb",
+      "html": "https://github.com/yebuqiu/open-termbank/tree/main/data"
+    }
+  },
+  {
+    "name": "hf",
+    "path": "hf",
+    "sha": "0af2d1a77ee9be7604a1a8ccfe49763626ab07ec",
+    "size": 0,
+    "url": "https://api.github.com/repos/yebuqiu/open-termbank/contents/hf?ref=main",
+    "html_url": "https://github.com/yebuqiu/open-termbank/tree/main/hf",
+    "git_url": "https://api.github.com/repos/yebuqiu/open-termbank/git/trees/0af2d1a77ee9be7604a1a8ccfe49763626ab07ec",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/yebuqiu/open-termbank/contents/hf?ref=main",
+      "git": "https://api.github.com/repos/yebuqiu/open-termbank/git/trees/0af2d1a77ee9be7604a1a8ccfe49763626ab07ec",
+      "html": "https://github.com/yebuqiu/open-termbank/tree/main/hf"
+    }
+  },
+  {
+    "name": "scripts",
+    "path": "scripts",
+    "sha": "b0d8e295171e1c6ae932d843d3bd354bfa13a50e",
+    "size": 0,
+    "url": "https://api.github.com/repos/yebuqiu/open-termbank/contents/scripts?ref=main",
+    "html_url": "https://github.com/yebuqiu/open-termbank/tree/main/scripts",
+    "git_url": "https://api.github.com/repos/yebuqiu/open-termbank/git/trees/b0d8e295171e1c6ae932d843d3bd354bfa13a50e",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/yebuqiu/open-termbank/contents/scripts?ref=main",
+      "git": "https://api.github.com/repos/yebuqiu/open-termbank/git/trees/b0d8e295171e1c6ae932d843d3bd354bfa13a50e",
+      "html": "https://github.com/yebuqiu/open-termbank/tree/main/scripts"
+    }
+  },
+  {
+    "name": "tbx",
+    "path": "tbx",
+    "sha": "2649fa4734d2f3c56ccb4bbdee9d26b41056b1ed",
+    "size": 0,
+    "url": "https://api.github.com/repos/yebuqiu/open-termbank/contents/tbx?ref=main",
+    "html_url": "https://github.com/yebuqiu/open-termbank/tree/main/tbx",
+    "git_url": "https://api.github.com/repos/yebuqiu/open-termbank/git/trees/2649fa4734d2f3c56ccb4bbdee9d26b41056b1ed",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/yebuqiu/open-termbank/contents/tbx?ref=main",
+      "git": "https://api.github.com/repos/yebuqiu/open-termbank/git/trees/2649fa4734d2f3c56ccb4bbdee9d26b41056b1ed",
+      "html": "https://github.com/yebuqiu/open-termbank/tree/main/tbx"
+    }
+  }
+]

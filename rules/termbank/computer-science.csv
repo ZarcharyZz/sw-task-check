@@ -1,0 +1,251 @@
+source,target,domain,definition,synonyms
+transformer,Transformer,计算机,一种基于自注意力机制的深度学习架构，是当今大语言模型与多模态模型的主流基础,
+large language model,大语言模型,计算机,基于海量文本训练的参数规模庞大的语言模型，能够完成多种自然语言理解与生成任务,LLM
+fine-tuning,微调,计算机,在预训练模型基础上用较小规模领域数据继续训练以适配特定任务的方法,
+pre-training,预训练,计算机,在大规模通用数据上先行训练模型以获得通用表示能力的阶段,
+reinforcement learning,强化学习,计算机,智能体通过与环境交互并依据奖励信号改进策略的机器学习方法,RL
+supervised learning,监督学习,计算机,利用带标注样本训练模型以学习输入到输出映射关系的机器学习方法,
+graph neural network,图神经网络,计算机,直接作用于图结构数据并通过消息传递聚合邻居信息的神经网络,GNN
+convolutional neural network,卷积神经网络,计算机,利用卷积运算提取局部特征的神经网络，广泛用于图像等任务,CNN
+attention mechanism,注意力机制,计算机,让模型按相关性为输入各部分分配权重以聚焦关键信息的机制,
+embedding,嵌入表示,计算机,将离散符号映射为连续向量以保留语义或结构信息的稠密表示方法,
+inference,推理,计算机,利用训练好的模型对新输入进行预测或生成输出的过程,
+hallucination,幻觉,计算机,生成式模型输出与事实不符或缺乏依据的貌似可信内容的现象,
+prompt,提示词,计算机,输入给生成式模型用以引导其输出内容的自然语言指令或上下文,
+tokenizer,分词器,计算机,将文本切分为词元序列以便模型处理的工具或算法,
+benchmark,基准测试,计算机,用于在统一标准下评估和比较模型或系统性能的数据集与评测方法,
+ablation study,消融实验,计算机,通过移除或替换模型组件来评估各部分对整体性能贡献的实验,
+state-of-the-art,最先进水平,计算机,当前某任务上性能最优或技术最前沿的方法与成果,SOTA
+zero-shot learning,零样本学习,计算机,模型在未见过某类训练样本的情况下直接完成该类任务的学习方式,
+retrieval-augmented generation,检索增强生成,计算机,先从外部知识库检索相关信息再据此生成回答的技术框架,RAG
+mixture of experts,专家混合,计算机,由多个子网络组成并按输入动态选择部分专家参与计算的模型结构,MoE
+algorithm,算法,计算机,求解特定问题的一组有限而明确的操作步骤,
+data structure,数据结构,计算机,组织和存储数据以支持高效访问与修改的方式,
+binary search tree,二叉搜索树,计算机,每个结点左子树键值均小于右子树键值且支持高效查找的二叉树,BST
+hash table,哈希表,计算机,通过散列函数将键映射到存储位置以实现快速查找的数据结构,hash map
+dynamic programming,动态规划,计算机,将问题分解为重叠子问题并保存中间结果以避免重复计算的算法设计方法,DP
+greedy algorithm,贪心算法,计算机,每步都做出当前看来最优选择以期望获得全局较优解的算法策略,
+time complexity,时间复杂度,计算机,描述算法运行时间随输入规模增长趋势的度量,
+graph traversal,图遍历,计算机,按照特定规则访问图中所有顶点的过程，常见方式有深度优先与广度优先,
+linked list,链表,计算机,由结点通过指针依次连接而成的线性数据结构,
+heap,堆,计算机,满足父结点键值总是优先于子结点的完全二叉树结构，常用于实现优先队列,
+process,进程,计算机,正在运行的程序实例，是操作系统进行资源分配与保护的基本单位,
+thread,线程,计算机,进程内独立调度执行的最小单位，同一进程的线程共享地址空间,
+deadlock,死锁,计算机,多个进程因互相等待对方占有资源而都无法继续推进的状态,
+virtual memory,虚拟内存,计算机,为进程提供连续地址空间抽象并将部分数据换出到磁盘的内存管理机制,
+semaphore,信号量,计算机,用于进程或线程间同步与互斥的计数型同步原语,
+scheduling,调度,计算机,操作系统按一定策略把处理器等资源分配给就绪任务的过程,
+file system,文件系统,计算机,负责在存储设备上组织、命名、存取和管理文件的机制,
+interrupt,中断,计算机,由硬件或软件触发使处理器暂停当前任务转而处理紧急事件的机制,
+kernel,内核,计算机,操作系统中直接管理硬件资源并向应用提供系统服务的核心部分,
+router,路由器,计算机,在不同网络之间依据地址信息转发数据分组的网络设备,
+packet switching,分组交换,计算机,把报文划分为带首部的小分组并独立存储转发的交换方式,
+bandwidth,带宽,计算机,单位时间内信道或链路能够传输的数据量上限,
+latency,时延,计算机,数据从发送端到达接收端所经历的时间,
+domain name system,域名系统,计算机,把便于记忆的域名解析为网络地址的分布式命名服务,DNS
+hypertext transfer protocol,超文本传输协议,计算机,万维网中浏览器与服务器之间传输超文本资源的应用层协议,HTTP
+congestion control,拥塞控制,计算机,通过调节发送速率防止网络因负载过重而性能恶化的机制,
+socket,套接字,计算机,为应用进程提供网络通信端点的编程接口,
+relational database,关系数据库,计算机,以二维表形式组织数据并基于关系代数进行查询的数据库,
+transaction,事务,计算机,作为整体执行且满足原子性、一致性等性质的一组数据库操作,
+index,索引,计算机,为加速数据检索而对表中的列建立的辅助数据结构,
+query optimization,查询优化,计算机,数据库为查询语句选择高效执行计划的过程,
+normalization,规范化,计算机,通过分解关系模式以消除数据冗余和更新异常的设计方法,
+structured query language,结构化查询语言,计算机,用于定义和操作关系数据库的标准语言,SQL
+concurrency control,并发控制,计算机,保证多个事务同时执行时数据库仍处于一致状态的控制机制,
+version control,版本控制,计算机,记录和管理软件代码随时间变化的修改历史的工具与流程,
+continuous integration,持续集成,计算机,开发者频繁地将代码合并到主干并自动构建测试的开发实践,CI
+software testing,软件测试,计算机,通过运行程序发现缺陷并验证其是否满足需求的活动,
+refactoring,重构,计算机,在不改变外部行为的前提下改善代码内部结构的修改活动,
+design pattern,设计模式,计算机,针对常见软件设计问题的可复用解决方案模板,
+code review,代码评审,计算机,由同行检查代码以发现缺陷并保证质量与风格一致的活动,
+software architecture,软件体系结构,计算机,对系统主要构件、构件关系及设计决策的高层描述,
+compiler,编译器,计算机,把高级语言源程序整体翻译为等价目标代码的程序,
+interpreter,解释器,计算机,逐条读取并直接执行源程序语句而无需预先生成目标代码的程序,
+garbage collection,垃圾回收,计算机,运行时系统自动识别并释放不再被引用内存的机制,GC
+type system,类型系统,计算机,定义语言中值的类型及类型检查规则以防止错误操作的规则集合,
+polymorphism,多态,计算机,同一接口可作用于不同类型对象并表现出不同行为的语言特性,
+closure,闭包,计算机,函数与其定义时所处的词法环境绑定后形成的可独立传递的实体,
+object-oriented programming,面向对象编程,计算机,以对象为核心并通过封装、继承和多态组织程序的编程范式,OOP
+encryption,加密,计算机,利用密钥和算法把明文变换为密文以保护信息机密性的过程,
+public key cryptography,公钥密码学,计算机,使用成对的公钥与私钥实现加密或签名的密码体制,asymmetric cryptography
+digital signature,数字签名,计算机,基于公钥密码实现消息来源认证与完整性验证的密码机制,
+authentication,身份认证,计算机,验证通信实体所声称身份是否真实的过程,
+access control,访问控制,计算机,依据策略限制主体对资源所能执行操作的安全机制,
+malware,恶意软件,计算机,以破坏、窃取信息或控制受害系统为目的而设计的软件,
+vulnerability,漏洞,计算机,系统中可被攻击者利用以破坏安全策略的设计或实现缺陷,
+cryptographic hash function,密码散列函数,计算机,把任意长度输入映射为定长摘要且难以逆向或碰撞的函数,
+consensus,共识,计算机,使分布式系统中多个节点就某一取值达成一致的协议过程,
+load balancing,负载均衡,计算机,把请求或任务合理分摊到多台服务器以提升整体处理能力的技术,
+fault tolerance,容错,计算机,系统在部分组件失效时仍能继续提供正确服务的能力,
+replication,复制,计算机,在多个节点上维护相同数据副本以提高可用性与可靠性的技术,
+distributed computing,分布式计算,计算机,把计算任务分解后由网络中多台计算机协同完成的计算方式,
+consistency model,一致性模型,计算机,规定分布式系统中并发读写操作可见顺序的规则约定,
+message queue,消息队列,计算机,以队列形式在应用之间异步传递消息的通信中间件,
+cache,高速缓存,计算机,位于处理器与主存之间用于暂存频繁访问数据的高速小容量存储器,
+pipeline,流水线,计算机,把指令执行划分为若干阶段并重叠执行以提高吞吐量的技术,
+instruction set architecture,指令集体系结构,计算机,处理器向软件暴露的指令、寄存器与寻址方式等抽象接口,ISA
+register,寄存器,计算机,处理器内部访问速度最快且用于暂存指令和数据的小容量存储单元,
+memory hierarchy,存储器层次结构,计算机,按速度与容量分级组织存储器以兼顾性能与成本的体系结构,
+branch prediction,分支预测,计算机,处理器猜测分支指令跳转方向以保持流水线连续执行的技术,
+superscalar,超标量,计算机,每个时钟周期能够同时发射并执行多条指令的处理器微结构,
+user interface,用户界面,计算机,用户与计算机系统之间进行信息交互的媒介与表现形式,UI
+usability,可用性,计算机,衡量产品让特定用户高效且满意地达成目标难易程度的属性,
+human-computer interaction,人机交互,计算机,研究人与计算机系统之间交互方式及其设计的交叉学科,HCI
+virtual reality,虚拟现实,计算机,借助计算机生成可交互的三维沉浸式环境的技术,VR
+augmented reality,增强现实,计算机,把虚拟信息实时叠加到真实场景中以增强感知的技术,AR
+lexical analysis,词法分析,计算机,编译过程中把源程序字符流切分为记号序列的阶段,
+syntax analysis,语法分析,计算机,依据文法规则把记号序列组织成语法结构树的编译阶段,parsing
+code generation,代码生成,计算机,编译过程中把中间表示转换为目标机器代码的阶段,
+abstract syntax tree,抽象语法树,计算机,以树形结构表示源程序语法成分并略去细节符号的中间表示,AST
+regular expression,正则表达式,计算机,用特定符号规则描述字符串模式的形式化表达式,regex
+loop unrolling,循环展开,计算机,将循环体复制多份以减少迭代次数与控制开销并提升指令级并行性的编译优化技术,
+constant folding,常量折叠,计算机,编译期对常量表达式直接求值并以其结果替换原表达式以减少运行时计算的优化,
+dead code elimination,死代码消除,计算机,移除不会被使用或不影响程序结果的代码以缩减体积并提升效率的优化,DCE
+register allocation,寄存器分配,计算机,将程序变量映射到有限物理寄存器并在寄存器不足时溢出到内存的编译器后端任务,
+instruction scheduling,指令调度,计算机,重排指令执行顺序以填充流水线空槽并避免数据相关引起停顿的编译优化技术,
+common subexpression elimination,公共子表达式消除,计算机,识别被重复计算的表达式并复用其已有结果以避免冗余运算的编译优化,CSE
+inlining,内联展开,计算机,将函数调用处替换为被调函数体以消除调用开销并促进后续优化的编译技术,inline expansion
+peephole optimization,窥孔优化,计算机,在小的指令窗口内匹配低效模式并替换为等价高效指令序列的局部优化方法,
+escape analysis,逃逸分析,计算机,判定对象引用是否逸出方法或线程作用域以指导栈分配与锁消除的静态分析,
+intermediate representation,中间表示,计算机,编译器在源语言与目标代码之间使用的抽象层次适中的程序表示形式,IR
+model checking,模型检测,计算机,对系统的有限状态模型穷举搜索以自动验证时序逻辑性质的形式化验证方法,
+theorem proving,定理证明,计算机,借助逻辑公理与推理规则机械地构造或检验数学命题与程序性质证明的方法,automated theorem proving
+static analysis,静态分析,计算机,不执行程序而基于代码结构推断潜在缺陷与语义性质的自动化分析技术,
+symbolic execution,符号执行,计算机,以符号值代替具体输入执行程序并收集路径约束以系统探索程序行为的技术,
+abstract interpretation,抽象解释,计算机,在抽象域上近似程序语义从而可判定地推导程序不变量等性质的静态分析框架,
+type inference,类型推断,计算机,编译器依据表达式上下文自动推导未显式标注的变量或表达式类型的机制,type reconstruction
+satisfiability modulo theories,可满足性模理论,计算机,在算术数组与位向量等背景理论下判定一阶公式可满足性的自动推理问题,SMT
+formal specification,形式规约,计算机,以数学化语言精确刻画系统预期行为并作为开发与验证依据的规范描述,
+runtime verification,运行时验证,计算机,在系统执行过程中监测运行轨迹是否满足规约并即时报告违规行为的验证技术,
+program slicing,程序切片,计算机,依据数据与控制依赖提取影响指定语句的相关代码子集以辅助调试与分析的技术,
+internet of things,物联网,计算机,将传感与通信能力嵌入物理对象并经网络实现泛在感知互联与智能应用的技术体系,IoT
+sensor network,传感器网络,计算机,由大量传感节点自组织构成用于协作感知采集与传输物理环境信息的网络,wireless sensor network; WSN
+RFID,射频识别,计算机,利用射频信号非接触读取电子标签以自动识别目标对象并获取相关数据的技术,radio-frequency identification
+embedded system,嵌入式系统,计算机,嵌入设备内部针对特定功能设计并在资源受限条件下运行的专用计算机系统,
+MQTT,MQTT协议,计算机,基于发布订阅模式的轻量级消息传输协议广泛用于资源受限物联网设备的通信,message queuing telemetry transport
+gateway,网关,计算机,部署在网络边界连接异构网络并完成协议转换数据转发与安全控制的设备或系统,
+smart meter,智能电表,计算机,具备远程抄表双向通信与用电监测功能并支撑需求侧管理的数字化电能计量装置,
+digital twin,数字孪生,计算机,在信息空间构建与物理实体实时映射的虚拟模型以支持仿真监测与优化决策,
+firmware,固件,计算机,固化在硬件存储器中直接控制设备底层功能并与硬件紧密结合的软件程序,
+low-power wide-area network,低功耗广域网,计算机,以低功耗低速率实现广覆盖长距离连接的物联网无线接入网络技术,LPWAN
+edge computing,边缘计算,计算机,将计算与存储资源下沉至靠近数据源的网络边缘以降低时延并缓解云端压力的范式,
+fog computing,雾计算,计算机,在终端与云之间的多层边缘节点上分布式提供计算存储与网络服务的体系结构,
+content delivery network,内容分发网络,计算机,通过遍布各地的缓存节点就近响应用户请求以加速内容分发并减轻源站负载的网络,CDN
+edge node,边缘节点,计算机,部署于网络边缘具备计算存储能力并就近为终端提供服务的分布式基础设施单元,
+computation offloading,计算卸载,计算机,将资源受限设备的计算任务迁移到边缘或云端执行以节省能耗并提升性能的技术,task offloading
+serverless computing,无服务器计算,计算机,开发者无需管理服务器由平台按需自动分配与弹性伸缩资源的云计算执行模式,serverless
+function as a service,函数即服务,计算机,以事件驱动的细粒度函数为单位部署运行并按实际调用计费的无服务器云服务,FaaS
+cold start,冷启动,计算机,函数实例首次创建或长期闲置后重新初始化而引起的额外响应时延现象,
+cloud native,云原生,计算机,面向云环境设计并以容器微服务与持续交付为核心构建弹性应用的架构理念,cloud-native computing
+container,容器,计算机,依托操作系统级虚拟化将应用及其依赖打包隔离运行的轻量级可移植运行单元,
+quantum computing,量子计算,计算机,利用量子叠加与纠缠等力学特性处理信息并在特定问题上超越经典计算的新型计算模式,quantum computation
+qubit,量子比特,计算机,可处于两个基态任意叠加态的量子信息基本单位是量子计算的信息载体,quantum bit
+quantum gate,量子门,计算机,对量子比特施加酉变换以改变其状态的基本操作是构建量子线路的基本单元,
+quantum circuit,量子线路,计算机,由量子门按序作用于量子比特构成用以描述量子算法执行过程的计算模型,
+quantum supremacy,量子优越性,计算机,量子计算机在特定任务上以经典计算不可企及的效率完成求解的里程碑式能力,quantum advantage
+quantum error correction,量子纠错,计算机,通过冗余编码与综合征测量保护量子信息免受退相干与噪声影响的关键技术,QEC
+quantum decoherence,量子退相干,计算机,量子系统与环境相互作用导致叠加态相位信息丧失而趋于经典行为的物理过程,decoherence
+quantum measurement,量子测量,计算机,使叠加态以一定概率塌缩到本征态并读出经典结果的量子信息提取过程,
+quantum algorithm,量子算法,计算机,利用量子叠加干涉与纠缠加速求解问题的算法典型代表有Shor算法与Grover算法,
+quantum annealing,量子退火,计算机,利用量子涨落引导系统演化至目标哈密顿量基态以求解组合优化问题的量子方法,
+differential privacy,差分隐私,计算机,通过注入可控随机噪声使统计查询结果不泄露个体记录的严格数学化隐私框架,DP
+homomorphic encryption,同态加密,计算机,允许在密文上直接进行特定代数运算且解密后与明文运算结果一致的加密体制,HE
+secure multi-party computation,安全多方计算,计算机,使互不信任的各方在不泄露私有输入的前提下协同计算约定函数的密码学协议,MPC; SMC
+federated learning,联邦学习,计算机,数据保留在本地多方仅交换模型参数以协同训练共享模型的分布式机器学习范式,FL
+trusted execution environment,可信执行环境,计算机,依托硬件隔离机制为敏感代码与数据提供机密性与完整性保护的安全执行区域,TEE
+zero-knowledge proof,零知识证明,计算机,证明者使验证者确信命题为真而不泄露任何额外知识的密码学交互协议,ZKP
+data anonymization,数据匿名化,计算机,通过泛化抑制与扰动等手段消除数据中可识别个人信息以兼顾可用性与隐私的处理,
+private set intersection,隐私集合求交,计算机,使参与双方在不泄露各自集合其余元素的前提下计算交集的密码学协议,PSI
+k-anonymity,k匿名,计算机,要求发布数据中每条记录在准标识符上至少与另外k减1条记录不可区分的隐私模型,
+secure enclave,安全飞地,计算机,处理器内经硬件隔离并支持远程验证用于保护敏感计算免受特权软件攻击的区域,
+object detection,目标检测,计算机,在图像中同时定位目标位置并识别其类别的计算机视觉核心任务,
+image segmentation,图像分割,计算机,将图像划分为若干语义一致区域以提取感兴趣目标的像素级处理技术,
+optical flow,光流,计算机,由场景目标或相机运动引起的图像亮度模式表观运动的二维矢量场,
+feature extraction,特征提取,计算机,从原始数据中计算具有区分性与不变性的紧凑表示以支撑后续识别任务的过程,
+image registration,图像配准,计算机,对不同时间视角或传感器获取的图像进行几何对齐以消除空间差异的处理技术,
+pose estimation,姿态估计,计算机,从图像或视频中推断人体关节位置或物体空间方位的计算机视觉技术,
+style transfer,风格迁移,计算机,在保留内容结构的前提下将参考图像的艺术风格合成到目标图像上的生成技术,neural style transfer
+generative adversarial network,生成对抗网络,计算机,由生成器与判别器相互博弈训练以学习数据分布并生成逼真样本的深度模型,GAN
+diffusion model,扩散模型,计算机,通过逐步加噪与学习的逆向去噪过程生成高质量样本的深度生成模型,denoising diffusion probabilistic model; DDPM
+point cloud,点云,计算机,由三维坐标及可选属性构成的离散点集合用于刻画物体或场景的几何结构,
+named entity recognition,命名实体识别,计算机,从文本中识别并分类人名地名机构名等具有特定意义实体的自然语言处理任务,NER
+sentiment analysis,情感分析,计算机,自动判别文本所表达情感极性与观点态度的自然语言处理任务,opinion mining
+question answering,问答系统,计算机,根据自然语言提问从知识库或文本中自动检索或生成准确答案的系统,QA
+text summarization,文本摘要,计算机,自动提炼原文关键信息并生成简洁连贯短文本的自然语言生成任务,automatic summarization
+coreference resolution,共指消解,计算机,判定文本中不同表述是否指向同一实体以恢复篇章指代关系的语言分析任务,
+dependency parsing,依存句法分析,计算机,识别句中词语间依存关系并构建依存句法树以刻画语法结构的自动分析技术,
+word embedding,词嵌入,计算机,将词语映射为稠密低维实数向量以编码语义与句法相似性的分布式表示,word vector
+sequence-to-sequence model,序列到序列模型,计算机,由编码器与解码器构成将变长输入序列映射为变长输出序列的神经网络框架,seq2seq
+beam search,束搜索,计算机,每步保留若干最优候选序列以在解码质量与计算代价间折中的启发式搜索策略,
+subword tokenization,子词切分,计算机,将词拆分为高频子词单元以兼顾词表规模与未登录词覆盖的文本预处理方法,BPE; WordPiece
+distributed ledger,分布式账本,计算机,由网络多节点共同维护并通过共识保持一致且难以篡改的共享数据记录系统,DLT
+blockchain,区块链,计算机,以密码哈希链接成链并通过共识机制在去中心化网络中维护的不可篡改账本结构,
+byzantine fault tolerance,拜占庭容错,计算机,系统在部分节点任意作恶或失效情形下仍能正确达成共识并正常运行的能力,BFT
+consistent hashing,一致性哈希,计算机,节点增删时仅迁移少量键值映射以平滑负载变化的分布式哈希定位算法,
+vector clock,向量时钟,计算机,为分布式事件赋予向量时间戳以刻画事件间因果偏序关系的逻辑时钟机制,
+columnar storage,列式存储,计算机,按列连续存放数据以提升分析型查询压缩率与扫描效率的数据库存储方式,column store
+log-structured merge tree,日志结构合并树,计算机,将随机写转为顺序写并分层合并以优化写吞吐量的索引数据结构,LSM tree; LSM-tree
+materialized view,物化视图,计算机,将查询结果预先计算并物理存储以加速后续查询的数据库对象,
+sharding,分片,计算机,将数据按规则水平拆分至多个节点以提升系统容量与并行处理能力的技术,data sharding
+write-ahead logging,预写式日志,计算机,修改数据页面前先将变更记录持久化到日志以保证故障可恢复的机制,WAL
+speculative execution,推测执行,计算机,处理器预测分支方向提前执行后续指令并在预测错误时回滚以提高流水线利用率的技术,
+out-of-order execution,乱序执行,计算机,处理器按操作数就绪情况动态调整指令执行次序以挖掘指令级并行的技术,OoOE
+non-uniform memory access,非一致性内存访问,计算机,访问本地与远端内存时延不一致而需软件感知的多处理器共享内存体系结构,NUMA
+direct memory access,直接内存访问,计算机,外设与内存之间不经过处理器直接批量传输数据以降低处理器开销的机制,DMA
+translation lookaside buffer,转址旁路缓存,计算机,缓存近期虚拟页到物理页映射以加速地址转换的处理器内部高速缓存,TLB
+knowledge distillation,知识蒸馏,计算机,用大型教师模型的软输出监督小型学生模型训练以压缩规模并保留性能的技术,KD
+gradient checkpointing,梯度检查点,计算机,反向传播时重算部分中间激活以牺牲计算换取显存节省的大模型训练技术,activation checkpointing
+model quantization,模型量化,计算机,将模型权重与激活由高精度浮点转换为低比特表示以降低存储与计算开销的技术,weight quantization
+model pruning,模型剪枝,计算机,移除对输出影响较小的权重或结构以稀疏化网络并加速推理的模型压缩技术,network pruning
+contrastive learning,对比学习,计算机,通过拉近正样本对并推远负样本对来学习判别性表示的自监督学习方法,
+AI alignment,人工智能对齐,计算机,使人工智能系统的目标与行为持续符合人类意图与价值的研究方向。,value alignment
+scalable oversight,可扩展监督,计算机,借助辅助技术让人类有效监督超出自身评估能力的智能系统输出的方法。,
+reward hacking,奖励投机,计算机,智能体利用奖励函数缺陷获得高分却不完成预期任务的现象。,specification gaming
+goal misgeneralization,目标误泛化,计算机,智能体在分布外环境中沿用训练时学到的错误目标而导致行为失控的问题。,
+mechanistic interpretability,机制可解释性,计算机,通过逆向工程神经网络内部结构以理解其计算机制的研究路线。,
+interpretability,可解释性,计算机,模型决策过程能被人类理解与解释的程度。,explainability
+red teaming,红队测试,计算机,主动构造对抗性输入以发现模型安全缺陷的评估方法。,adversarial testing
+embodied intelligence,具身智能,计算机,强调智能体通过身体与环境交互来获得与发展智能的研究范式。,embodied AI
+sim-to-real transfer,仿真到现实迁移,计算机,将在仿真环境中训练的策略迁移到真实物理系统的技术。,sim2real
+world model,世界模型,计算机,智能体内部学习环境动态以进行预测与规划的生成式模型。,
+neuro-symbolic learning,神经符号学习,计算机,结合神经网络学习能力与符号推理可解释性的混合方法。,neural-symbolic integration
+knowledge graph reasoning,知识图谱推理,计算机,在知识图谱上推导新事实或回答复杂查询的符号与神经方法。,
+chain-of-thought prompting,思维链提示,计算机,通过引导模型生成中间推理步骤来提升复杂任务表现的提示技术。,CoT prompting
+in-context learning,上下文学习,计算机,大模型仅根据提示中的示例而不更新参数即完成新任务的能力。,
+reinforcement learning from human feedback,人类反馈强化学习,计算机,用人类偏好训练的奖励模型来微调语言模型的对齐方法。,RLHF
+constitutional AI,宪法式人工智能,计算机,依据一组显式原则让模型自我批评与修正输出的对齐训练方法。,
+MLOps,机器学习运维,计算机,覆盖机器学习模型开发部署与监控全生命周期的工程实践体系。,
+model registry,模型注册表,计算机,集中管理模型版本与元数据及上线状态的系统组件。,
+feature store,特征存储,计算机,统一管理训练与服务所用特征以保证一致性的数据基础设施。,
+data drift,数据漂移,计算机,线上数据分布相对训练数据随时间变化从而影响模型性能的现象。,covariate shift
+model monitoring,模型监控,计算机,对线上模型的性能与输入分布及异常行为进行持续观测的实践。,
+continuous training,持续训练,计算机,自动利用新数据周期性重训并更新线上模型的流水线机制。,
+model card,模型卡,计算机,记录模型用途与性能及局限和伦理考量的标准化说明文档。,
+dataset datasheet,数据集说明书,计算机,记录数据集构建动机与采集过程及使用限制的透明性文档。,datasheets for datasets
+post-quantum cryptography,后量子密码,计算机,能够抵御量子计算机攻击的密码算法体系。,quantum-resistant cryptography
+lattice-based cryptography,格密码,计算机,基于格上困难问题构造的后量子密码体制。,
+key encapsulation mechanism,密钥封装机制,计算机,以公钥加密方式安全传输会话密钥的密码原语。,KEM
+hash-based signature,哈希签名,计算机,仅依赖哈希函数安全性构造的数字签名方案。,
+code-based cryptography,基于编码的密码,计算机,利用纠错码译码困难性构造的抗量子密码体制。,
+isogeny-based cryptography,同源密码,计算机,基于椭圆曲线同源计算困难性的后量子密码方案。,
+saliency map,显著性图,计算机,高亮输入中对模型预测影响最大区域的可视化解释方法。,
+counterfactual explanation,反事实解释,计算机,通过给出使预测结果改变的最小输入修改来解释模型决策的方法。,
+concept activation vector,概念激活向量,计算机,用人类可理解概念方向解释神经网络内部表示的技术。,TCAV
+Shapley value,沙普利值,计算机,源于合作博弈论并用于公平分配特征贡献的解释方法。,
+attention rollout,注意力展开,计算机,聚合各层注意力权重以解释 Transformer 预测结果的可视化方法。,
+open source governance,开源治理,计算机,对开源项目的决策结构与许可及社区协作进行管理的制度安排。,
+software bill of materials,软件物料清单,计算机,列出软件全部组件与依赖关系以支撑供应链安全管理的清单。,SBOM
+license compliance,许可证合规,计算机,确保软件使用与分发符合所用开源许可证条款的实践活动。,
+open source program office,开源项目办公室,计算机,组织内部统筹开源战略与合规及社区参与的专职机构。,OSPO
+software supply chain security,软件供应链安全,计算机,保护软件从开发到交付各环节免受篡改与依赖投毒的防护体系。,
+typosquatting,拼写仿冒攻击,计算机,注册与知名包名近似的名称以分发恶意软件的供应链攻击手法。,
+reproducible build,可复现构建,计算机,给定相同源码即可逐位重现相同构建产物的构建方法。,
+agentic workflow,智能体工作流,计算机,由大模型智能体自主规划并调用工具完成任务的工作模式。,
+tool use,工具调用,计算机,大模型生成结构化请求以调用外部函数或接口完成任务的能力。,function calling
+model context protocol,模型上下文协议,计算机,标准化大模型与外部数据源和工具交互方式的开放协议。,MCP
+language model evaluation,语言模型评测,计算机,用标准化任务与指标系统衡量语言模型能力的实践活动。,LLM evaluation
+jailbreak attack,越狱攻击,计算机,通过精心构造的提示绕过模型安全限制的对抗攻击。,
+prompt injection,提示注入,计算机,在输入中嵌入恶意指令以劫持模型行为的攻击方式。,
+guardrail,安全护栏,计算机,对模型输入输出进行约束与过滤以确保行为合规的机制。,
+adversarial example,对抗样本,计算机,经微小扰动即可使模型产生错误预测的恶意构造输入。,

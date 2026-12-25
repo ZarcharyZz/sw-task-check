@@ -1,0 +1,23 @@
+# ===== 敏感数据 / 凭据 / 业务数据（严禁入库） =====
+data/
+logs/
+uploads/
+shared-inbox/
+knowledge-base/
+.workbuddy/
+tmp_crops/
+*.key
+*.pem
+*.secret
+.session-secret
+.audit-hmac-key
+secrets.json
+*.log
+*.bak
+*.bak-*
+*.backup*
+*.pyc
+__pycache__/
+.DS_Store
+Thumbs.db
+UPDATES_ALERT.md

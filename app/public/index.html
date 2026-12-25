@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>涉外任务递交前校验管理系统</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="loginView" class="auth-shell">
+    <div class="auth-card">
+      <div class="brand-mark">涉外</div>
+      <h1>涉外任务递交前校验管理系统</h1>
+      <p class="muted">本地局域网部署 · 数据保存在 D 盘</p>
+      <form id="loginForm">
+        <label>用户名<input id="loginUsername" autocomplete="username" required></label>
+        <label>密码<input id="loginPassword" type="password" autocomplete="current-password" required></label>
+        <button class="primary" type="submit">登录</button>
+      </form>
+      <div class="auth-links">
+        <button class="link" id="showRegister">注册新用户</button>
+        <button class="link" id="showReset">重置密码请求</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="mainView" class="app-shell" hidden>
+    <aside class="sidebar">
+      <div class="side-brand">
+        <div class="brand-mark small">涉外</div>
+        <div><strong>任务校验系统</strong><span class="muted">Local LAN</span></div>
+      </div>
+      <nav id="nav">
+        <button data-view="cases">工作事项</button>
+        <button data-view="tasks">任务队列</button>
+        <button data-view="dashboard" class="active">仪表盘</button>
+        <button data-view="reviews">复核校验</button>
+        <button data-view="graph">图形翻译</button>
+        <button data-view="kb">知识库</button>
+        <button data-view="admin">系统管理</button>
+        <button data-view="settings">个人设置</button>
+      </nav>
+      <div class="side-foot">
+        <span id="roleBadge" class="badge"></span>
+        <span class="muted">核心数据：D:\sw-task-check\data</span>
+        <span id="appVersion" class="muted"></span>
+      </div>
+    </aside>
+    <div class="main-col">
+      <header class="topbar">
+        <div>
+          <h2 id="pageTitle">仪表盘</h2>
+          <span id="systemName" class="muted"></span>
+        </div>
+        <div class="top-actions">
+          <button id="modelStatusBtn" class="ghost" title="查看本地大模型运行状态">🤖 本地模型</button>
+          <button id="notificationBtn" class="icon-btn" title="提醒">🔔<span id="notificationCount" class="dot" hidden>0</span></button>
+          <span id="userLabel"></span>
+          <button id="logoutBtn" class="ghost">退出</button>
+        </div>
+      </header>
+      <main class="content">
+        <section id="view-dashboard" class="view">
+          <div id="dashboardCards" class="cards"></div>
+          <div id="overallProgress"></div>
+          <div class="panel-grid">
+            <div class="panel"><h3>按审核类型</h3><div id="chartCategory" class="bar-chart"></div></div>
+            <div class="panel"><h3>按任务状态</h3><div id="chartStatus" class="bar-chart"></div></div>
+            <div class="panel"><h3>按结果</h3><div id="chartResult" class="bar-chart"></div></div>
+            <div class="panel"><h3>按月份</h3><div id="chartMonth" class="bar-chart"></div></div>
+            <div class="panel wide"><h3>审核员工作量</h3><div id="chartWorkload" class="bar-chart"></div></div>
+          </div>
+        </section>
+
+        <section id="view-cases" class="view" hidden>
+          <div class="two-col">
+            <div class="panel">
+              <h3>新建工作事项</h3>
+              <form id="caseForm">
+                <label>审核内容分类<select id="caseCategory" required></select></label>
+                <div class="dropzone" id="dropzone">
+                  <strong>点击选择文件，或将文件拖到这里</strong>
+                  <span class="muted">如有多篇文件，请上传全部相关文件；可多次选择追加，不同文件会全部保留</span>
+                  <span class="muted">支持 PDF / DOCX / TXT 等；图片文件需人工补录关键信息</span>
+                  <input id="caseFiles" type="file" multiple hidden>
+                </div>
+                <div id="caseFileList" class="file-list"></div>
+                <div class="form-row">
+                  <label>客户期限<input id="customerDeadline" type="datetime-local"></label>
+                  <label>内部期限<input id="internalDeadline" type="datetime-local"></label>
+                </div>
+                <label>官方期限<input id="officialDeadline" type="datetime-local"></label>
+                <label>备注<textarea id="caseRemark" rows="3" placeholder="特殊说明"></textarea></label>
+                <div class="btn-row">
+                  <button type="button" id="parseBtn" class="ghost">解析文件</button>
+                  <button type="submit" class="primary">确认并创建</button>
+                </div>
+              </form>
+            </div>
+            <div class="panel">
+              <h3>解析信息确认</h3>
+              <p class="muted">解析后请核查；任何修改都会弹出二次确认。</p>
+              <div id="parseStatus" class="parse-status">尚未解析</div>
+              <div class="form-grid">
+                <label>案号<input data-field="caseNo" placeholder="案号/申请号"></label>
+                <label>申请人<input data-field="applicant"></label>
+                <label>代理人/机构<input data-field="agent"></label>
+                <label>案件名称<input data-field="title"></label>
+              </div>
+              <label>摘要<textarea data-field="summary" rows="4"></textarea></label>
+              <div class="btn-row">
+                <button type="button" id="manualInputBtn" class="ghost">输入</button>
+                <button type="button" id="resetFieldsBtn" class="ghost">复位</button>
+              </div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>我的工作事项</h3><button id="refreshCases" class="ghost">刷新</button></div>
+            <div id="caseTable" class="table-wrap"></div>
+          </div>
+        </section>
+
+        <section id="view-tasks" class="view" hidden>
+          <div class="panel">
+            <div class="panel-head">
+              <h3>任务队列（按期限优先 · 全局严格串行）</h3>
+              <div class="filters">
+                <select id="taskQueueFilter"><option value="true">待处理</option><option value="false">全部</option></select>
+                <select id="taskCategoryFilter"><option value="">全部类型</option></select>
+                <button id="refreshTasks" class="ghost">刷新</button>
+              </div>
+            </div>
+            <div id="taskTable" class="table-wrap"></div>
+          </div>
+        </section>
+
+        <section id="view-reviews" class="view" hidden>
+          <div class="panel">
+            <div class="panel-head">
+              <h3>复核校验</h3>
+              <button id="sampleBtn" class="primary">生成本月抽样</button>
+            </div>
+            <p class="muted">抽样比例：14天30% / 7天20% / 5天20% / 3天与1天15%。也可由普通用户或审核员对单项任务发起核查。</p>
+            <div id="reviewTable" class="table-wrap"></div>
+          </div>
+        </section>
+
+        <section id="view-graph" class="view" hidden>
+          <div class="panel">
+            <div class="panel-head">
+              <h3>新建图形适应性翻译任务</h3>
+              <span class="muted">默认全部本地处理，不上传文件</span>
+            </div>
+            <form id="graphForm">
+              <div class="form-grid">
+                <label>任务名称<input id="gtTitle" placeholder="如：CN 说明书附图 → EN"></label>
+                <label>本地翻译模型<input id="gtModel" value="qwen3.5:9b"></label>
+                <label>A 语种<select id="gtSourceLang"><option value="zh">中文</option><option value="en">英文</option><option value="ja">日文</option><option value="de">德文</option><option value="fr">法文</option></select></label>
+                <label>B 语种<select id="gtTargetLang"><option value="en">英文</option><option value="zh">中文</option><option value="ja">日文</option><option value="de">德文</option><option value="fr">法文</option></select></label>
+              </div>
+              <div class="two-col">
+                <div class="panel">
+                  <h4>A 语种文件（可多份）</h4>
+                  <div class="dropzone" id="gtSourceDrop">
+                    <strong>点击或拖拽上传 A 语种文件</strong>
+                    <span class="muted">PDF / DOCX / PNG / JPG；只读取本地，不上传</span>
+                    <input id="gtSourceFiles" type="file" multiple hidden>
+                  </div>
+                  <div id="gtSourceFileList" class="file-list"></div>
+                  <label>提取范围<textarea id="gtSourceScope" rows="2" placeholder="如：第3-5页；图1-图4；全部附图"></textarea></label>
+                  <label>处理对象<select id="gtSourceObjects"><option value="图中文字">图中文字</option><option value="图中文字与图题">图中文字与图题</option><option value="全部文字">全部文字</option></select></label>
+                  <label>对应依据<select id="gtSourceMatch"><option value="structure">图号/页码优先</option><option value="semantic">语义匹配优先</option></select></label>
+                  <label>翻译备注<textarea id="gtSourceNotes" rows="2" placeholder="特殊要求、禁止改写的型号/编号等"></textarea></label>
+                  <label>术语表<textarea id="gtSourceGlossary" rows="2" placeholder="每行：原文=译文"></textarea></label>
+                </div>
+                <div class="panel">
+                  <h4>B 语种参照文件（可多份）</h4>
+                  <div class="dropzone" id="gtTargetDrop">
+                    <strong>点击或拖拽上传 B 语种参照文件</strong>
+                    <span class="muted">用于对应内容与核对译文；只读取本地，不上传</span>
+                    <input id="gtTargetFiles" type="file" multiple hidden>
+                  </div>
+                  <div id="gtTargetFileList" class="file-list"></div>
+                  <label>参照范围<textarea id="gtTargetScope" rows="2" placeholder="如：B语种版图1-图4；对应说明书段落"></textarea></label>
+                  <label>参照说明<textarea id="gtTargetNotes" rows="3" placeholder="如：以B语种版已有图号和术语为准"></textarea></label>
+                  <div class="notice">系统先按图号/页码对应，少量无法对应的再使用语义匹配。生成后会提供“缩字号”和“适度扩框”两种预览，由你人工确认。</div>
+                </div>
+              </div>
+              <div class="btn-row"><button type="submit" class="primary">创建并进入本地队列</button></div>
+            </form>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>图形翻译任务</h3><button id="gtRefresh" class="ghost">刷新</button></div>
+            <div id="gtTaskTable" class="table-wrap"></div>
+          </div>
+        </section>
+
+        <section id="view-admin" class="view" hidden>
+          <div class="tabs" id="adminTabs">
+            <button data-tab="registrations" class="active">注册审核</button>
+            <button data-tab="resets">密码重置</button>
+            <button data-tab="users">用户与资格</button>
+            <button data-tab="glossary">技术翻译词库</button>
+            <button data-tab="updates">工具更新<span id="updatesBadge" class="badge badge-alert" hidden></span></button>
+            <button data-tab="settings">系统配置</button>
+            <button data-tab="backup">备份与日志</button>
+          </div>
+          <div id="admin-registrations" class="admin-tab panel"><h3>注册申请</h3><div id="registrationList"></div></div>
+          <div id="admin-resets" class="admin-tab panel" hidden><h3>密码重置申请</h3><div id="resetList"></div></div>
+          <div id="admin-users" class="admin-tab panel" hidden><h3>用户、角色与审核资格</h3><div id="userList"></div></div>
+          <div id="admin-glossary" class="admin-tab panel" hidden>
+            <h3>本地技术领域翻译词库</h3>
+            <p class="muted">来源：open-termbank v2.2.0（CC BY 4.0，12 重点领域）+ 本地专利术语 + 实务补充；支持管理员导入、案件审核与判例库迭代。</p>
+            <div id="glossaryStats" class="model-summary"></div>
+            <div class="form-row">
+              <label>领域覆盖检测<textarea id="glossaryProbe" rows="3" placeholder="粘贴待检测技术文本，识别领域与词库覆盖"></textarea></label>
+              <div>
+                <button id="glossaryProbeBtn" class="ghost">检测覆盖</button>
+                <div id="glossaryProbeResult" class="parse-status" style="margin-top:10px"></div>
+              </div>
+            </div>
+            <hr>
+            <h4>管理员导入词条</h4>
+            <form id="glossaryImportForm">
+              <label>CSV 文本（每行：中文,英文,领域,释义）<textarea id="glossaryCsv" rows="4" placeholder="缓释,sustained release,biomedical,"></textarea></label>
+              <div class="btn-row">
+                <button class="primary" type="submit">导入词库</button>
+                <button type="button" id="glossaryFromCases" class="ghost">从判例库补充</button>
+              </div>
+            </form>
+            <div id="glossaryPending" class="model-summary"></div>
+          </div>
+          <div id="admin-updates" class="admin-tab panel" hidden>
+            <h3>工具 / 模型定期检查更新</h3>
+            <p class="muted">每周自动检查本地大模型官方库可用性与 GitHub 专利/法律/翻译领域高认可度项目。发现更新后生成建议，由超级管理员决定是否优化；批准后可自动拉取本地模型。</p>
+            <div class="btn-row">
+              <button id="updatesCheckBtn" class="primary">立即检查</button>
+              <button id="updatesAlertBtn" class="ghost">查看提醒文件</button>
+              <span id="updatesLastCheck" class="muted"></span>
+            </div>
+            <div id="updatesAlertBox" class="model-summary" hidden></div>
+            <div id="updatesList"></div>
+          </div>
+          <div id="admin-settings" class="admin-tab panel" hidden>
+            <h3>系统配置</h3>
+            <form id="settingsForm">
+              <label>系统名称<input id="setSystemName"></label>
+              <label>审核分类（每行一个）<textarea id="setCategories" rows="6"></textarea></label>
+              <div class="form-row">
+                <label>本地大模型<input id="setLocalModel"></label>
+                <label>解析模型<input id="setParseModel"></label>
+              </div>
+              <div class="form-row">
+                <label>Ollama 地址<input id="setOllamaBase"></label>
+                <label>DeepSeek 模型<input id="setDeepseekModel"></label>
+              </div>
+              <div class="form-row">
+                <label>OCR 视觉模型<input id="setOcrModel"></label>
+                <label>OCR 最大页数<input id="setOcrMaxPages" type="number" min="1" max="100"></label>
+              </div>
+              <label><input id="setOcrEnabled" type="checkbox"> 启用图片/PDF/DOCX 内嵌图片 OCR</label>
+              <label><input id="setAutoReview" type="checkbox"> 启用自动交叉校验</label>
+              <button class="primary" type="submit">保存配置</button>
+            </form>
+            <hr>
+            <h3>DeepSeek API Key</h3>
+            <p class="muted">密钥仅保存在本机服务器，不返回前端。留空不修改。</p>
+            <form id="deepseekKeyForm" class="inline-form">
+              <input id="deepseekKey" type="password" placeholder="sk-...">
+              <button class="ghost" type="submit">保存密钥</button>
+            </form>
+          </div>
+          <div id="admin-backup" class="admin-tab panel" hidden>
+            <h3>备份</h3>
+            <p>核心数据目录：D:\sw-task-check\data</p>
+            <p>备份目标：H:\Backup\sw-task-check</p>
+            <button id="backupBtn" class="primary">立即备份</button>
+            <div id="backupResult" class="muted"></div>
+            <h3>操作日志</h3>
+            <div id="auditList" class="table-wrap"></div>
+            <h3>访问与操作记录（防篡改链）</h3>
+            <p class="muted">所有 HTTP 访问与业务操作逐条写入 logs\audit-chain.jsonl，使用 HMAC-SHA256 链式签名并每 100 条生成锚点。仅追加，无修改或删除接口。</p>
+            <div class="inline-form" style="margin:8px 0">
+              <button id="auditVerifyBtn" class="ghost">校验日志完整性</button>
+              <span id="auditVerifyResult" class="muted"></span>
+            </div>
+            <div id="auditChainList" class="table-wrap"></div>
+          </div>
+        </section>
+
+        <section id="view-kb" class="view" hidden>
+          <div class="panel">
+            <div class="panel-head">
+              <h3>知识库（审核规则 · 判例学习 · 专业词库）</h3>
+              <div class="filters">
+                <button id="kbExportBtn" class="ghost">导出资料库</button>
+                <button id="kbSubmitBtn" class="primary">提交新内容</button>
+              </div>
+            </div>
+            <p class="muted">所有用户均可提交新内容，经超级管理员审核通过后生效。已通过内容供本地大模型与人工共同参考。</p>
+            <div class="tabs" id="kbTabs">
+              <button data-kb-tab="rule" class="active">审核规则</button>
+              <button data-kb-tab="case">判例学习</button>
+              <button data-kb-tab="term">专业词库</button>
+              <button data-kb-tab="pending">待审核</button>
+            </div>
+            <div class="inline-form" style="margin:8px 0">
+              <input id="kbSearch" placeholder="搜索标题 / 内容 / 标签…" style="flex:1">
+              <button id="kbSearchBtn" class="ghost">搜索</button>
+            </div>
+            <div id="kbStats" class="model-summary"></div>
+            <div id="kbList" class="table-wrap"></div>
+          </div>
+        </section>
+
+        <section id="view-settings" class="view" hidden>
+          <div class="panel narrow">
+            <h3>更改密码</h3>
+            <form id="changePasswordForm">
+              <label>旧密码<input id="oldPassword" type="password" required></label>
+              <label>新密码<input id="newPassword" type="password" required></label>
+              <label>重复新密码<input id="confirmPassword" type="password" required></label>
+              <button class="primary" type="submit">确认修改</button>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="modalRoot"></div>
+  <div id="toast" class="toast" hidden></div>
+  <script src="/app.js"></script>
+</body>
+</html>

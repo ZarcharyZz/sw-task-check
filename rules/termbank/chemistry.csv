@@ -1,0 +1,251 @@
+source,target,domain,definition,synonyms
+oxidation state,氧化态,化学,表示原子在化合物中氧化程度的标称电荷数,oxidation number
+coordination compound,配合物,化学,由中心原子或离子与配体通过配位键结合形成的化合物,complex
+ligand,配体,化学,配合物中能提供孤对电子并与中心原子配位的离子或分子,
+crystal field theory,晶体场理论,化学,将配体视为点电荷静电场来解释配合物结构与性质的理论,CFT
+transition metal,过渡金属,化学,具有未充满d或f电子层的d区和f区金属元素,transition element
+lanthanide,镧系元素,化学,周期表中原子序数57至71的十五种元素的总称,lanthanoid
+redox reaction,氧化还原反应,化学,反应过程中有元素氧化态发生变化的化学反应,oxidation-reduction reaction
+allotrope,同素异形体,化学,由同种元素组成而结构性质不同的单质,
+hydrate,水合物,化学,含有一定数目结晶水分子的化合物,
+complex ion,配离子,化学,由中心离子与若干配体结合形成的带电配位单元,coordination ion
+chelate,螯合物,化学,多齿配体与中心原子配位形成环状结构的配合物,chelate complex
+halogen,卤素,化学,周期表第ⅦA族氟氯溴碘砹等非金属元素的总称,halogens
+functional group,官能团,化学,决定有机化合物主要化学性质的原子或原子团,
+isomer,同分异构体,化学,分子式相同但结构或空间排列不同的化合物,
+chirality,手性,化学,物体与其镜像不能完全重合的空间结构特性,
+enantiomer,对映体,化学,互为实物与镜像关系且不能重合的一对立体异构体,optical isomer
+aromaticity,芳香性,化学,环状共轭体系因电子离域而表现出的特殊稳定性,
+nucleophile,亲核试剂,化学,能提供电子对进攻反应物缺电子部位的试剂,
+electrophile,亲电试剂,化学,能接受电子对进攻反应物富电子部位的试剂,
+substitution reaction,取代反应,化学,化合物中的原子或基团被其他原子或基团替换的反应,
+addition reaction,加成反应,化学,不饱和键打开并加上其他原子或基团的反应,
+elimination reaction,消除反应,化学,从一个分子中脱去小分子从而形成不饱和键的反应,
+esterification,酯化反应,化学,羧酸与醇在酸催化下作用生成酯和水的反应,
+hydrolysis,水解,化学,化合物与水反应而发生分解的一类反应,
+carboxylic acid,羧酸,化学,分子中含有羧基的一类有机酸性化合物,
+grignard reagent,格氏试剂,化学,由卤代烃与金属镁在醚中反应制得的有机镁试剂,RMgX
+titration,滴定,化学,将标准溶液逐滴加入待测液直至反应完全的定量分析方法,volumetric analysis
+end point,滴定终点,化学,滴定过程中由指示剂变色等信号指示停止滴定的点,endpoint
+standard solution,标准溶液,化学,浓度准确已知并用于滴定分析的溶液,
+gravimetric analysis,重量分析,化学,通过称量反应产物质量确定待测组分含量的分析方法,gravimetry
+calibration curve,校准曲线,化学,表示仪器响应值与待测物浓度之间定量关系的曲线,standard curve
+detection limit,检出限,化学,分析方法能够可靠检出待测物的最低浓度或最小量,LOD; limit of detection
+blank test,空白试验,化学,不加试样而以完全相同步骤进行的对照试验,blank determination
+buffer solution,缓冲溶液,化学,能抵抗外加少量强酸强碱而保持pH基本不变的溶液,buffer
+indicator,指示剂,化学,能在特定条件下改变颜色以指示反应进程或终点的物质,
+precision,精密度,化学,多次平行测定结果之间相互接近的程度,
+accuracy,准确度,化学,测定结果与被测量真值之间相接近的程度,
+enthalpy,焓,化学,描述体系在恒压条件下热量变化的热力学状态函数,H
+entropy,熵,化学,量度体系混乱程度的热力学状态函数,S
+gibbs free energy,吉布斯自由能,化学,恒温恒压下判断过程自发进行方向的热力学函数,G; free energy
+chemical equilibrium,化学平衡,化学,可逆反应中正逆反应速率相等且各组分浓度不再改变的状态,
+equilibrium constant,平衡常数,化学,化学平衡时生成物与反应物浓度幂乘积的比值,K
+le chatelier principle,勒夏特列原理,化学,平衡体系受外界条件改变时向削弱该改变的方向移动的规律,Le Chatelier's principle
+activation energy,活化能,化学,反应物分子转变为活化状态所需跨越的最低能量,Ea
+reaction rate,反应速率,化学,单位时间内反应物或生成物浓度的变化量,rate of reaction
+rate constant,速率常数,化学,速率方程中与浓度无关的比例系数,rate coefficient
+half-life,半衰期,化学,反应物浓度降低到初始值一半所需要的时间,t1/2
+phase diagram,相图,化学,表示体系相态随温度压力等条件变化关系的图形,
+ideal gas,理想气体,化学,分子本身不占体积且分子间无相互作用力的假想气体,perfect gas
+chemical kinetics,化学动力学,化学,研究化学反应速率及反应机理的分支学科,reaction kinetics
+polymer,聚合物,化学,由大量重复结构单元通过共价键连接而成的高分子化合物,macromolecule
+monomer,单体,化学,能通过聚合反应形成聚合物的小分子化合物,
+polymerization,聚合反应,化学,单体分子相互结合形成聚合物大分子的化学反应,polymerisation
+copolymer,共聚物,化学,由两种或多种单体共同聚合而成的聚合物,
+glass transition temperature,玻璃化转变温度,化学,非晶态聚合物从玻璃态转变为高弹态的特征温度,Tg
+crosslinking,交联,化学,线型聚合物分子链之间形成化学键并连成网状结构的过程,cross-linking
+thermoplastic,热塑性塑料,化学,受热软化冷却硬化且可反复塑化加工的一类塑料,
+spectroscopy,光谱学,化学,研究物质与电磁辐射相互作用所产生的光谱及其应用的学科,
+infrared spectroscopy,红外光谱,化学,利用物质对红外光的吸收研究分子振动与结构的分析方法,IR spectroscopy
+ultraviolet-visible spectroscopy,紫外可见光谱,化学,利用物质对紫外可见光的吸收进行定性定量分析的方法,UV-Vis spectroscopy
+nuclear magnetic resonance,核磁共振,化学,磁性原子核在磁场中吸收射频辐射产生共振信号的分析技术,NMR
+mass spectrometry,质谱,化学,将样品离子化后按质荷比分离检测以确定分子量和结构的技术,MS
+chromatography,色谱法,化学,利用组分在固定相和流动相之间分配差异进行分离分析的方法,
+gas chromatography,气相色谱,化学,以气体为流动相的色谱分离分析技术,GC
+high-performance liquid chromatography,高效液相色谱,化学,以高压输送流动相实现快速高效分离的液相色谱技术,HPLC
+atomic absorption spectroscopy,原子吸收光谱,化学,基于基态原子对特征辐射的吸收进行元素定量分析的方法,AAS
+fluorescence,荧光,化学,物质吸收光能后几乎立即发射出较长波长光的现象,
+x-ray diffraction,X射线衍射,化学,利用X射线在晶体中的衍射现象研究晶体结构的方法,XRD
+electron microscopy,电子显微镜,化学,以电子束代替可见光成像从而获得高分辨图像的显微技术,EM
+electrode,电极,化学,电化学体系中发生电子转移反应的导体,
+anode,阳极,化学,电化学体系中发生氧化反应的电极,
+cathode,阴极,化学,电化学体系中发生还原反应的电极,
+electrolyte,电解质,化学,在水溶液中或熔融状态下能够导电的化合物,
+galvanic cell,原电池,化学,利用自发氧化还原反应将化学能转化为电能的装置,voltaic cell
+electrolysis,电解,化学,在外加直流电作用下使非自发氧化还原反应得以发生的过程,
+standard electrode potential,标准电极电位,化学,标准状态下电极与标准氢电极组成原电池所测得的电位,standard reduction potential
+corrosion,腐蚀,化学,材料与环境发生化学或电化学作用而遭受破坏的现象,
+colloid,胶体,化学,分散相粒子直径在1至100纳米之间的分散体系,colloidal system
+surface tension,表面张力,化学,作用于液面并使液体表面趋于收缩的力,
+surfactant,表面活性剂,化学,具有两亲结构并能显著降低液体表面张力的物质,surface active agent
+emulsion,乳状液,化学,一种液体以小液滴形式分散在互不相溶的另一种液体中形成的体系,
+micelle,胶束,化学,表面活性剂分子在溶液中达到临界浓度后聚集形成的胶团,micella
+gel,凝胶,化学,胶体粒子或高分子相互连接形成的包含液体的半固体体系,
+adsorption,吸附,化学,气体或溶质分子在固体或液体表面上富集的现象,
+zeta potential,电动电位,化学,胶体粒子滑动面与溶液本体之间的电位差,electrokinetic potential
+catalyst,催化剂,化学,能改变化学反应速率而本身在反应前后不被消耗的物质,
+catalysis,催化作用,化学,催化剂改变化学反应速率的作用及过程,
+heterogeneous catalysis,多相催化,化学,催化剂与反应物处于不同相的催化作用,
+homogeneous catalysis,均相催化,化学,催化剂与反应物处于同一相中的催化作用,
+photocatalysis,光催化,化学,在光照条件下由催化剂促进进行的化学反应,
+catalyst poisoning,催化剂中毒,化学,少量杂质使催化剂活性显著下降甚至丧失的现象,
+mole,摩尔,化学,表示物质的量的基本单位，1摩尔约含6.02×10^23个基本单元,mol
+molar mass,摩尔质量,化学,单位物质的量的物质所具有的质量,M
+avogadro constant,阿伏伽德罗常数,化学,1摩尔任何粒子集合体中所含的基本单元数,NA
+stoichiometry,化学计量学,化学,研究化学反应中反应物与生成物之间量的关系的学科,
+empirical formula,实验式,化学,仅表示化合物中各元素原子最简单整数比的化学式,simplest formula
+molecular formula,分子式,化学,表示分子中各元素原子实际数目的化学式,
+IUPAC nomenclature,IUPAC命名法,化学,国际纯粹与应用化学联合会制定的化学物质系统命名规则,systematic nomenclature
+amount of substance,物质的量,化学,以阿伏伽德罗常数为基准表示粒子数目多少的基本物理量,n
+molarity,物质的量浓度,化学,单位体积溶液中所含溶质的物质的量,molar concentration
+green chemistry,绿色化学,化学,从源头减少或消除有害物质使用与产生的化学理念；以十二条原则指导可持续化学实践。,
+atom economy,原子经济性,化学,反应中原料原子被利用进入目标产物的百分比；是绿色化学评价反应效率的核心指标。,
+E factor,E因子,化学,化工生产中每千克产品所产生的废弃物千克数；用于量化工艺的环境负担。,environmental factor
+solvent-free reaction,无溶剂反应,化学,不使用外加溶剂进行的化学反应；可减少挥发性有机物排放并简化后处理。,solventless reaction
+supercritical carbon dioxide,超临界二氧化碳,化学,温度与压力均高于临界点、兼具气体与液体性质的二氧化碳；是环境友好的萃取与反应介质。,scCO2
+ionic liquid,离子液体,化学,熔点低于一百摄氏度、完全由离子组成的液体；蒸气压极低；被广泛用作绿色溶剂与电解质。,IL
+deep eutectic solvent,低共熔溶剂,化学,由氢键给体与受体按特定比例混合形成的低熔点溶剂；廉价低毒；可替代传统有机溶剂。,DES
+biocatalysis,生物催化,化学,利用酶或全细胞催化化学反应的方法；条件温和且选择性高；符合绿色化学要求。,enzyme catalysis
+flow chemistry,流动化学,化学,在连续流动的微通道或管式反应器中进行合成的技术；传热传质高效且易于放大与自动化。,continuous flow chemistry
+microwave-assisted synthesis,微波辅助合成,化学,利用微波选择性加热快速促进化学反应的合成方法；可显著缩短反应时间并提高产率。,microwave synthesis
+sonochemistry,声化学,化学,利用超声空化产生的局部高温高压微环境加速化学反应的学科；可用于材料制备与污染物降解。,
+mechanochemistry,机械化学,化学,通过研磨等机械力引发与驱动化学反应的分支；可减少溶剂使用并生成独特产物。,
+organocatalysis,有机催化,化学,用小分子有机物而非金属或酶催化反应的策略；条件温和；是不对称合成的重要方法。,
+click chemistry,点击化学,化学,以叠氮-炔环加成等高效模块化反应快速拼接分子的合成理念；广泛用于生物偶联与材料。,azide-alkyne cycloaddition
+C-H activation,碳氢键活化,化学,将惰性碳氢键直接转化为碳碳或碳杂键的催化方法；可简化合成路线并减少副产物。,C-H functionalization
+CO2 fixation,二氧化碳固定,化学,将二氧化碳作为碳一原料转化为化学品与燃料的化学过程；兼具资源利用与减排意义。,carbon dioxide fixation
+supramolecular chemistry,超分子化学,化学,研究分子间非共价相互作用及其构筑的有序聚集体的化学；被誉为超越分子层次的化学。,
+host-guest chemistry,主客体化学,化学,研究主体分子通过形状互补与弱相互作用识别结合客体分子的化学分支。,host-guest complexation
+molecular recognition,分子识别,化学,分子间通过非共价作用实现选择性结合与信息读取的过程；是生命体系识别事件的基础。,
+self-assembly,自组装,化学,分子或纳米基元在非共价作用下自发形成有序结构的过程；广泛存在于生物与合成体系。,
+crown ether,冠醚,化学,环状聚醚类化合物；空腔可选择性络合碱金属离子；开创主客体化学研究先河。,
+cyclodextrin,环糊精,化学,由葡萄糖单元构成的环状寡糖；疏水空腔可包结客体分子；广泛用于药物增溶与食品工业。,CD
+calixarene,杯芳烃,化学,由苯酚单元经亚甲基桥连形成的杯状大环；易于修饰；被称为第三代超分子主体。,
+cucurbituril,葫芦脲,化学,由甘脲单元构成的南瓜形大环主体；与客体结合力强且选择性高；用于分子识别与组装。,CB[n]
+rotaxane,轮烷,化学,环状分子穿在线状分子上并由封端基团防止脱出的机械互锁结构；是分子机器的基本构件。,
+catenane,索烃,化学,两个或多个环状分子相互套联形成的机械互锁结构；环与环之间无共价键连接。,
+molecular machine,分子机器,化学,可在外界刺激下执行类机械运动的人工分子体系；相关研究获2016年诺贝尔化学奖。,
+metal-organic framework,金属有机框架,化学,金属离子与有机配体配位形成的多孔晶态材料；比表面积巨大；用于气体存储与催化。,MOF
+covalent organic framework,共价有机框架,化学,由轻元素经共价键构筑的晶态多孔聚合物；结构可设计；应用于吸附分离与光电。,COF
+halogen bond,卤键,化学,卤素原子作为亲电体与路易斯碱之间形成的方向性非共价作用；在晶体工程与药物设计中受重视。,
+π-π stacking,π-π堆积,化学,芳香环之间因π电子云相互作用产生的面对面堆积；可稳定超分子组装体与DNA双螺旋。,pi-pi stacking
+supramolecular polymer,超分子聚合物,化学,单体经非共价作用连接形成的聚合体系；具有可逆性与刺激响应性。,
+dendrimer,树枝状大分子,化学,由中心核逐代分支生长的单分散大分子；表面官能团密集；用于载药与催化。,
+molecular cage,分子笼,化学,具有内部空腔的离散三维分子结构；可包结客体分子并用于分离与限域反应。,
+computational chemistry,计算化学,化学,运用量子力学与统计力学方法借助计算机研究化学体系的学科；涵盖结构预测与反应模拟。,
+ab initio calculation,从头算,化学,仅基于物理常数与量子力学原理、不依赖经验参数的电子结构计算方法。,ab initio method
+density functional theory,密度泛函理论,化学,以电子密度为基本变量处理多电子体系的量子化学方法；兼顾精度与效率；应用最广泛。,DFT
+Hartree-Fock method,哈特里-福克方法,化学,用单行列式波函数与平均场近似求解多电子体系的自洽场方法；是从头算的基础。,HF method
+basis set,基组,化学,量子化学计算中展开分子轨道的数学函数集合；其规模与完备性直接影响计算精度。,
+molecular mechanics,分子力学,化学,将分子视为由弹簧连接的经典粒子、用力场计算能量与结构的方法；适于大分子体系。,MM
+force field,力场,化学,分子力学中描述键伸缩、键角弯曲等势能项及其参数的函数体系；如AMBER与CHARMM。,
+molecular dynamics simulation,分子动力学模拟,化学,数值积分牛顿方程模拟原子运动轨迹的计算方法；可研究构象演化与动力学过程。,MD simulation
+Monte Carlo simulation,蒙特卡罗模拟,化学,利用随机抽样统计系综性质与构象空间的计算方法；广泛用于化学体系平衡性质研究。,MC simulation
+potential energy surface,势能面,化学,体系能量随核坐标变化形成的高维超曲面；其驻点对应稳定构型与过渡态。,PES
+transition state theory,过渡态理论,化学,假定反应物经活化络合物过渡态生成产物并据此推导速率常数的理论。,TST; activated complex theory
+frontier molecular orbital,前线分子轨道,化学,最高占据与最低未占分子轨道的统称；其能量与对称性主导化学反应活性。,FMO
+HOMO-LUMO gap,HOMO-LUMO能隙,化学,最高占据轨道与最低未占轨道之间的能量差；与分子光吸收及反应活性密切相关。,HOMO-LUMO energy gap
+Mulliken population analysis,马利肯布居分析,化学,将电子布居按基函数分配到各原子的电荷分析方法；可定量讨论分子中的原子电荷。,
+solvation model,溶剂化模型,化学,描述溶剂对溶质结构与能量影响的理论模型；分显式溶剂与连续介质两类。,
+coupled cluster theory,耦合簇理论,化学,以指数形式引入电子相关的高精度从头算方法；其CCSD(T)级别被称为量子化学金标准。,CC theory
+medicinal chemistry,药物化学,化学,研究药物分子设计、合成与构效关系的交叉学科；是新药创制的核心基础。,pharmaceutical chemistry
+lead compound,先导化合物,化学,具有初步生物活性、可经结构优化发展为候选药物的化合物；是新药研发的起点。,
+pharmacophore,药效团,化学,药物分子中负责与靶标结合的关键结构特征集合；是虚拟筛选与分子设计的重要依据。,
+quantitative structure-activity relationship,定量构效关系,化学,用数学模型关联化合物结构参数与生物活性以指导药物设计的方法。,QSAR
+molecular docking,分子对接,化学,预测配体与靶标蛋白结合模式及亲和力的计算方法；是结构药物设计的基本工具。,docking
+bioisostere,生物电子等排体,化学,具有相似电子与立体性质、替换后保持生物活性的基团；用于优化药代性质。,
+prodrug,前药,化学,本身无活性或低活性、在体内经代谢转化为活性药物的化合物；用于改善吸收或靶向性。,
+drug-likeness,类药性,化学,化合物在溶解度、渗透性等方面类似已上市药物的属性；常用经验规则评估。,
+Lipinski's rule of five,里宾斯基五规则,化学,判断化合物口服生物利用度的经验规则；以分子量、油水分配系数、氢键供受体数等为阈值。,rule of five
+ADME,吸收分布代谢排泄,化学,描述药物在体内吸收、分布、代谢与排泄过程的性质总称；是成药性评价的核心。,ADME properties
+blood-brain barrier,血脑屏障,化学,由脑毛细血管内皮紧密连接形成的选择性通透屏障；限制多数药物进入中枢神经。,BBB
+combinatorial chemistry,组合化学,化学,通过平行合成快速构建大量化合物库并结合高通量筛选寻找活性分子的方法。,
+high-throughput screening,高通量筛选,化学,利用自动化技术对大规模化合物库进行快速生物活性测试的筛选模式。,HTS
+fragment-based drug design,基于片段的药物设计,化学,从小分子片段出发经生长或连接策略构建高亲和力配体的药物设计方法。,FBDD
+PROTAC,蛋白降解靶向嵌合体,化学,由靶蛋白配体、连接链与E3连接酶配体构成的双功能分子；可诱导靶蛋白泛素化降解。,proteolysis targeting chimera
+natural product,天然产物,化学,生物体产生的次级代谢产物；结构多样；是新药发现的重要先导来源。,
+alkaloid,生物碱,化学,主要来源于植物的含氮碱性天然产物；多具显著生理活性；如吗啡与奎宁。,
+total synthesis,全合成,化学,从简单原料出发经多步反应合成复杂天然产物的化学；推动了有机合成方法与策略的发展。,
+radiochemistry,放射化学,化学,研究放射性核素的化学性质、制备与应用的分支；涉及核医学与核燃料循环。,
+radionuclide,放射性核素,化学,具有放射性、能自发衰变放出射线的核素；包括天然存在与人工生产两类。,radioactive nuclide
+radiotracer,放射性示踪剂,化学,以放射性核素标记、用于追踪物质迁移与代谢过程的化合物；用于显像与机理研究。,radioactive tracer
+isotopic labeling,同位素标记,化学,用同位素替换分子中特定原子以追踪其去向的实验技术；放射性或稳定同位素均可使用。,
+decay chain,衰变链,化学,母核素经多次连续衰变直至形成稳定核素的序列；天然铀系与钍系是典型实例。,radioactive series
+alpha decay,α衰变,化学,重核自发放出氦核的放射性衰变；使原子序数减少二、质量数减少四。,alpha disintegration
+beta decay,β衰变,化学,核内中子与质子相互转化并放出电子或正电子的衰变类型；使原子序数改变一。,beta disintegration
+neutron activation analysis,中子活化分析,化学,用中子辐照使样品核素活化并测量特征射线以定量元素的高灵敏度分析方法。,NAA
+hot atom chemistry,热原子化学,化学,研究核反应产生的高能反冲原子所引发化学反应的分支；涉及标记化合物合成。,
+radiopharmaceutical,放射性药物,化学,含放射性核素、用于疾病诊断或治疗的药物；如PET显像剂氟代脱氧葡萄糖。,
+positron emission,正电子发射,化学,富质子核素放出正电子的衰变；正电子湮灭产生511keV光子对；是PET成像的物理基础。,beta plus decay
+liquid scintillation counting,液体闪烁计数,化学,将放射性样品溶于闪烁液、探测衰变引发荧光以测量活度的技术；适于低能β核素。,LSC
+spent fuel reprocessing,乏燃料后处理,化学,从反应堆卸出的乏燃料中化学分离回收铀钚并处理裂变产物的过程；代表流程为PUREX。,nuclear fuel reprocessing
+transuranic element,超铀元素,化学,原子序数大于92的人工合成元素；均具放射性；通过核反应制备。,transuranium element
+food chemistry,食品化学,化学,研究食品成分在加工与贮藏中化学变化的学科；涉及色香味形成与安全控制。,
+Maillard reaction,美拉德反应,化学,还原糖羰基与氨基化合物之间的非酶褐变反应；产生烘烤食品的特征香气与色泽。,amino-carbonyl reaction
+caramelization,焦糖化,化学,糖类在高温下脱水降解产生褐色物质与焦香风味的过程；不涉及氨基化合物参与。,
+lipid oxidation,脂质氧化,化学,油脂与氧发生自由基链式反应生成氢过氧化物并进一步分解的过程；导致食品酸败。,lipid autoxidation
+antioxidant,抗氧化剂,化学,能延缓或抑制氧化反应的物质；通过清除自由基或螯合金属离子保护食品品质。,
+food additive,食品添加剂,化学,为改善食品品质或加工性能而加入的人工合成或天然物质；其使用受法规严格限定。,
+emulsifier,乳化剂,化学,具有亲水亲油双亲结构、能降低界面张力并稳定乳状液的食品添加剂；如单甘酯。,
+water activity,水分活度,化学,食品中水分可被微生物与化学反应利用程度的度量；决定食品的贮藏稳定性。,aw
+non-enzymatic browning,非酶褐变,化学,不依赖酶催化、由美拉德反应或焦糖化引起的食品褐变；影响产品色泽与风味。,
+enzymatic browning,酶促褐变,化学,多酚氧化酶催化酚类物质氧化聚合形成褐色色素的过程；常见于果蔬切面。,
+flavor compound,风味化合物,化学,赋予食品特征气味与滋味的挥发性或非挥发性化学物质；其组成决定食品风味轮廓。,
+polyphenol,多酚,化学,含多个酚羟基的植物次生代谢产物；具抗氧化活性；广泛存在于果蔬与茶中。,
+flavonoid,黄酮类化合物,化学,具有C6-C3-C6骨架的多酚类物质；具抗氧化与血管保护等生理活性。,
+carotenoid,类胡萝卜素,化学,由异戊二烯单元构成的脂溶性色素；部分可转化为维生素A；呈橙黄色。,
+dietary fiber,膳食纤维,化学,不能被人体消化酶水解的碳水化合物聚合物；有益肠道健康；分为可溶与不可溶两类。,
+starch gelatinization,淀粉糊化,化学,淀粉粒在加热吸水后结晶结构破坏、粘度升高的不可逆过程；是食品加工的关键步骤。,gelatinization of starch
+retrogradation,淀粉老化,化学,糊化淀粉在贮藏中分子链重排重结晶的过程；导致米饭回生与面包硬化。,starch retrogradation
+rancidity,酸败,化学,油脂氧化或水解产生哈喇味与游离脂肪酸的变质现象；是含脂食品主要的品质劣变形式。,
+machine-learned interatomic potential,机器学习原子间势,化学,用机器学习拟合高精度势能面以加速大尺度原子模拟的方法。,MLIP
+retrosynthesis prediction,逆合成预测,化学,由目标分子自动推断可行合成路线的计算方法。,
+molecular generative model,分子生成模型,化学,自动生成具有目标性质的新分子结构的生成式模型。,
+chemical language model,化学语言模型,化学,在分子字符串表示上预训练并用于性质预测的语言模型。,
+self-driving laboratory,自动驾驶实验室,化学,将人工智能规划与机器人实验闭环联动的自动化研究平台。,autonomous laboratory
+high-throughput experimentation,高通量实验,化学,以并行化与自动化方式快速完成大量实验筛选的技术。,HTE
+single-molecule fluorescence,单分子荧光,化学,探测单个分子荧光信号以揭示系综平均所掩盖动态信息的技术。,
+single-molecule force spectroscopy,单分子力谱,化学,测量单个分子受力与形变关系的单分子操纵技术。,
+super-resolution microscopy,超分辨显微技术,化学,突破光学衍射极限实现纳米尺度成像的荧光显微技术。,nanoscopy
+single-molecule junction,单分子结,化学,将单个分子桥接于两电极间以研究其电荷输运的实验体系。,
+molecular electronics,分子电子学,化学,以单个或少数分子作为功能单元构筑电子器件的领域。,
+continuous-flow synthesis,连续流合成,化学,反应物在连续流动的微通道中持续进行反应的合成方式。,
+flow microreactor,流动微反应器,化学,特征尺度为微米级且强化传热传质的连续反应装置。,
+electrosynthesis,电合成,化学,利用电能驱动氧化还原反应制备化学品的合成方法。,organic electrosynthesis
+paired electrolysis,成对电解,化学,阴阳两极同时发生有价值反应以提高原子与电能利用率的电解策略。,
+electrocatalytic hydrogen evolution,电催化析氢,化学,在电极表面催化水还原生成氢气的反应过程。,HER
+photoelectrochemistry,光电化学,化学,研究光激发电极界面电荷转移过程的交叉学科。,
+photoredox catalysis,光氧化还原催化,化学,利用光激发催化剂进行单电子转移以驱动有机反应的方法。,
+biomass valorization,生物质高值化利用,化学,将生物质资源转化为高附加值化学品与燃料的技术路线。,
+lignin depolymerization,木质素解聚,化学,将木质素大分子降解为芳香单体的催化转化过程。,
+cellulose hydrolysis,纤维素水解,化学,将纤维素水解为葡萄糖等可发酵糖的过程。,
+bio-oil upgrading,生物油提质,化学,通过加氢脱氧等手段提升生物油热值与稳定性的过程。,
+catalytic fast pyrolysis,催化快速热解,化学,在催化剂作用下快速热解生物质以定向制备芳烃等产物的过程。,CFP
+hydrothermal liquefaction,水热液化,化学,在高温高压水环境中将湿生物质转化为生物原油的过程。,HTL
+atmospheric aerosol,大气气溶胶,化学,悬浮于大气中的固态或液态微粒体系。,
+secondary organic aerosol,二次有机气溶胶,化学,挥发性有机物经大气氧化而生成的颗粒有机物。,SOA
+ozone depletion,臭氧损耗,化学,平流层臭氧因卤素自由基催化循环而减少的过程。,
+hydroxyl radical chemistry,羟基自由基化学,化学,研究大气中羟基自由基驱动氧化过程的大气化学分支。,
+heterogeneous atmospheric reaction,大气非均相反应,化学,发生在气溶胶表面或内部的多相大气化学反应。,
+molecular beam,分子束,化学,在真空中定向运动并用于研究基元反应的分子流。,
+femtochemistry,飞秒化学,化学,用飞秒激光研究化学反应过渡态与超快过程的领域。,
+ultrafast spectroscopy,超快光谱,化学,以飞秒至皮秒时间分辨率追踪化学动态过程的光谱技术。,
+two-dimensional infrared spectroscopy,二维红外光谱,化学,通过频率关联揭示分子结构与动力学的多维光谱技术。,2D IR
+dynamic covalent chemistry,动态共价化学,化学,利用可逆共价键构筑可纠错与自愈合分子体系的合成策略。,DCvC
+systems chemistry,系统化学,化学,研究分子网络涌现行为与自组织现象的化学分支。,
+prebiotic chemistry,前生命化学,化学,研究生命起源前简单分子合成生物大分子的化学过程。,
+chemoinformatics,化学信息学,化学,用计算方法存储检索与分析化学结构与性质的学科。,cheminformatics
+reaction network,反应网络,化学,由大量相互关联的基元反应构成的反应体系图结构。,
+microfluidic synthesis,微流控合成,化学,在微流控芯片内精确操控微升级流体进行化学合成的方法。,
+droplet microfluidics,液滴微流控,化学,以不互溶流体生成微液滴作为独立反应器的高通量技术。,
+enzyme engineering,酶工程,化学,通过理性设计或定向进化改造酶催化性能的技术体系。,
+plastic-degrading enzyme,塑料降解酶,化学,能催化聚酯类塑料解聚为小分子的生物催化剂。,
+carbon dioxide electroreduction,二氧化碳电还原,化学,以电能将二氧化碳转化为燃料与化学品的催化过程。,CO2RR
+electrocatalytic nitrogen fixation,电催化固氮,化学,在常温常压下电催化氮气还原合成氨的过程。,
+brown carbon,棕碳,化学,大气气溶胶中在近紫外与可见光波段吸收辐射的有机组分。,light-absorbing organic aerosol
+microplastic analysis,微塑料分析,化学,对环境样品中微塑料进行定性与定量分析的方法体系。,
+isotope ratio mass spectrometry,同位素比质谱,化学,高精度测定元素同位素比值的质谱技术。,IRMS
+operando spectroscopy,工况原位光谱,化学,在真实反应条件下同步监测催化剂结构与性能的光谱方法。,
+covalent adaptable network,共价自适应网络,化学,依靠动态共价键实现可重加工与自修复的聚合物网络。,vitrimer
+artificial photosynthesis,人工光合作用,化学,模拟自然光合作用将太阳能转化为化学能储存的技术体系。,

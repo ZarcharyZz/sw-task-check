@@ -1,0 +1,251 @@
+source,target,domain,definition,synonyms
+alloy,合金,材料,由两种或多种金属或非金属元素组成的具有金属特性的物质,
+steel,钢,材料,含碳量较低并可通过热处理调整性能的铁碳合金,
+cast iron,铸铁,材料,含碳量较高以铸造方法成形的铁碳合金,
+stainless steel,不锈钢,材料,含铬量高而具有优良耐蚀性能的合金钢,
+aluminum alloy,铝合金,材料,以铝为基加入其他元素获得轻质高强特性的合金,
+superalloy,高温合金,材料,能在高温环境下长期保持强度与抗氧化性的合金,high-temperature alloy
+nonferrous metal,有色金属,材料,除铁铬锰以外的所有金属及其合金的统称,
+grain boundary,晶界,材料,多晶体中相邻取向不同晶粒之间的界面区域,
+dislocation,位错,材料,晶体中原子排列发生线状错排的一种缺陷,
+crystal lattice,晶格,材料,晶体内部质点在空间作周期性规则排列的几何构架,
+solid solution,固溶体,材料,溶质原子溶入溶剂晶格中所形成的均匀固相,
+intermetallic compound,金属间化合物,材料,金属元素间按确定比例形成的有序晶体结构化合物,
+ceramic,陶瓷,材料,由无机非金属原料经成型与高温烧结制成的多晶材料,
+sintering,烧结,材料,粉末压坯在低于熔点温度加热而实现致密化的过程,
+refractory material,耐火材料,材料,能在高温条件下保持结构稳定性的无机非金属材料,refractory
+glass,玻璃,材料,熔体快速冷却而形成的具有短程有序结构的非晶态固体,
+cement,水泥,材料,加水拌和后能在空气与水中硬化的粉状水硬性胶凝材料,
+alumina,氧化铝,材料,硬度高绝缘性好且耐高温的重要陶瓷原料,aluminium oxide
+silicon carbide,碳化硅,材料,兼具高硬度高热导与半导体性能的共价键化合物,SiC
+zirconia,氧化锆,材料,断裂韧度较高且可通过相变增韧的结构陶瓷材料,zirconium dioxide
+ferrite,铁氧体,材料,以氧化铁为主要成分的磁性陶瓷材料,
+thermal barrier coating,热障涂层,材料,涂覆于高温部件表面以阻隔热量传入的陶瓷涂层,TBC
+polymer,聚合物,材料,由大量重复结构单元经共价键连接而成的高分子化合物,macromolecule
+thermoplastic,热塑性塑料,材料,受热软化冷却硬化且可反复塑制成形的聚合物材料,
+thermoset,热固性塑料,材料,固化成形后形成交联网络而不能再熔融的聚合物,thermosetting plastic
+elastomer,弹性体,材料,在外力作用下能产生大变形并迅速复原的高分子材料,rubber
+polyethylene,聚乙烯,材料,由乙烯聚合而成且产量最大的通用热塑性塑料,PE
+epoxy resin,环氧树脂,材料,分子含环氧基团且固化后粘接性与尺寸稳定性优异的树脂,EP
+polymerization,聚合,材料,单体分子经化学反应连接成大分子的过程,
+degree of polymerization,聚合度,材料,高分子链中所含结构单元的平均数目,DP
+glass transition temperature,玻璃化转变温度,材料,非晶聚合物由玻璃态向高弹态转变的特征温度,Tg
+viscoelasticity,黏弹性,材料,材料同时呈现黏性流体与弹性固体特征的力学行为,
+cross-linking,交联,材料,线型大分子链之间形成化学键而构成网状结构的过程,crosslinking
+copolymer,共聚物,材料,由两种或多种单体共同聚合而成的高分子化合物,
+composite material,复合材料,材料,由两种以上不同性质材料复合而成的新型多相材料,composite
+carbon fiber,碳纤维,材料,含碳量高且比强度比模量优异的纤维状增强材料,CF
+fiber reinforced polymer,纤维增强聚合物,材料,以纤维为增强体树脂为基体的复合材料,FRP
+laminate,层压板,材料,多层片状材料经叠合加压固化而成的板状复合材料,
+matrix,基体,材料,复合材料中连续分布并包覆增强体的相,
+reinforcement,增强体,材料,复合材料中承担主要载荷并提高强度刚度的组分,reinforcing phase
+interface,界面,材料,复合材料中基体与增强体相互接触的结合区域,
+sandwich structure,夹层结构,材料,两层薄面板夹持轻质芯材构成的高比刚度结构,sandwich construction
+semiconductor,半导体,材料,导电能力介于导体与绝缘体之间且可控的材料,
+silicon,硅,材料,应用最广泛的半导体元素也是集成电路的基础材料,Si
+wafer,晶圆,材料,用于制造集成电路的圆形单晶硅薄片,slice
+doping,掺杂,材料,有控制地向半导体中引入杂质原子以改变其导电性能,
+p-n junction,PN结,材料,P型与N型半导体接触形成的具有单向导电性的界面,pn junction
+band gap,带隙,材料,半导体中价带顶与导带底之间的能量间隔,energy gap
+intrinsic semiconductor,本征半导体,材料,完全纯净且载流子仅由本征激发产生的半导体,
+epitaxy,外延,材料,在单晶衬底上按衬底晶向生长单晶薄膜的工艺,
+gallium arsenide,砷化镓,材料,电子迁移率高适用于高频光电器件的化合物半导体,GaAs
+photoresist,光刻胶,材料,经光照后溶解性发生改变用于图形转移的感光材料,resist
+nanomaterial,纳米材料,材料,至少一维尺寸处于纳米量级而呈现特殊性能的材料,
+nanoparticle,纳米颗粒,材料,三维尺寸均在纳米量级的微小颗粒,
+carbon nanotube,碳纳米管,材料,由石墨烯片层卷曲而成的中空管状纳米碳材料,CNT
+graphene,石墨烯,材料,由单层碳原子以蜂窝状排列构成的二维材料,
+quantum dot,量子点,材料,尺寸小于激子玻尔半径而表现量子限域效应的半导体纳米晶,QD
+fullerene,富勒烯,材料,由碳原子组成封闭笼状结构的分子碳材料,
+nanocomposite,纳米复合材料,材料,分散相至少一维为纳米尺度的多相复合材料,
+self-assembly,自组装,材料,基本单元通过非共价作用自发形成有序结构的过程,
+X-ray diffraction,X射线衍射,材料,利用晶体对X射线的衍射效应分析物相与结构的方法,XRD
+scanning electron microscope,扫描电子显微镜,材料,用聚焦电子束扫描样品表面获得形貌图像的仪器,SEM
+transmission electron microscope,透射电子显微镜,材料,利用透射电子成像以观察材料内部微细结构的仪器,TEM
+energy dispersive spectroscopy,能谱分析,材料,通过测量特征X射线能量对微区成分作定性定量分析的方法,EDS
+differential scanning calorimetry,差示扫描量热法,材料,测量样品与参比物热流差随温度变化以研究热效应的技术,DSC
+thermogravimetric analysis,热重分析,材料,在程序控温下测量样品质量随温度变化的分析方法,TGA
+infrared spectroscopy,红外光谱,材料,基于分子对红外光的选择性吸收来分析化学结构的方法,IR spectroscopy
+X-ray photoelectron spectroscopy,X射线光电子能谱,材料,测量光电子结合能以分析表面元素组成与化学态的方法,XPS
+metallography,金相学,材料,研究金属与合金显微组织及其与性能关系的学科,
+fractography,断口分析,材料,通过观察断口形貌推断断裂机制与原因的分析方法,
+Raman spectroscopy,拉曼光谱,材料,利用拉曼散射效应研究分子振动与材料结构的光谱方法,
+atomic force microscope,原子力显微镜,材料,利用探针与表面间作用力获得纳米级形貌图像的仪器,AFM
+phase diagram,相图,材料,描述材料相平衡关系随成分温度等参数变化的几何图形,equilibrium diagram
+phase transformation,相变,材料,材料中一种相转变为另一种相的物理过程,
+quenching,淬火,材料,将钢加热保温后快速冷却以获得马氏体组织的热处理,quench hardening
+tempering,回火,材料,淬火后将钢重新加热到一定温度保温冷却的热处理,
+annealing,退火,材料,加热保温后缓慢冷却以软化材料改善组织的热处理,
+normalizing,正火,材料,加热后在空气中冷却以细化晶粒均匀组织的热处理,
+carburizing,渗碳,材料,使碳原子渗入钢件表层以提高硬度与耐磨性的化学热处理,carburization
+martensite,马氏体,材料,奥氏体经快速冷却形成的过饱和固溶体组织,
+austenite,奥氏体,材料,碳溶于面心立方铁中形成的间隙固溶体,
+precipitation hardening,沉淀强化,材料,利用细小第二相从过饱和固溶体析出而提高强度的方法,age hardening
+tensile strength,抗拉强度,材料,材料在拉伸试验中所能承受的最大工程应力,ultimate tensile strength; UTS
+yield strength,屈服强度,材料,材料开始发生明显塑性变形时的应力,
+elongation,伸长率,材料,试样拉断后标距伸长量与原始标距的百分比,
+hardness,硬度,材料,材料抵抗局部塑性变形或压入的能力,
+toughness,韧性,材料,材料在断裂前吸收能量并发生塑性变形的能力,
+elastic modulus,弹性模量,材料,弹性变形阶段应力与应变的比例系数,Young's modulus
+fatigue limit,疲劳极限,材料,材料经无限次应力循环而不破坏的最大应力,endurance limit
+creep,蠕变,材料,材料在恒定应力与较高温度下随时间缓慢变形的现象,
+fracture toughness,断裂韧度,材料,材料抵抗含裂纹构件发生失稳扩展的能力,
+plasticity,塑性,材料,材料在外力去除后保持永久变形而不破坏的能力,
+corrosion,腐蚀,材料,材料与环境介质发生化学或电化学作用而破坏的现象,
+electrochemical corrosion,电化学腐蚀,材料,金属在电解质溶液中因原电池作用而发生的腐蚀,
+stress corrosion cracking,应力腐蚀开裂,材料,拉应力与特定腐蚀介质共同作用导致的脆性开裂,SCC
+cathodic protection,阴极保护,材料,使金属构件成为阴极从而抑制其腐蚀的电化学防护方法,
+passivation,钝化,材料,金属表面形成致密氧化膜而显著降低腐蚀速率的现象,
+corrosion inhibitor,缓蚀剂,材料,少量添加即可显著减缓金属腐蚀速率的化学物质,inhibitor
+electroplating,电镀,材料,利用电解在工件表面沉积金属镀层的表面处理方法,electrodeposition
+anodizing,阳极氧化,材料,以工件为阳极通过电解在其表面生成氧化膜的处理方法,anodic oxidation
+piezoelectric material,压电材料,材料,在机械应力与电场之间实现相互转换的功能材料，用于传感器与换能器。,piezoelectrics
+ferroelectric material,铁电材料,材料,具有自发极化且极化方向可随外场翻转的介电材料。,
+pyroelectric material,热释电材料,材料,温度变化引起表面电荷释放的极性材料，可用于红外探测。,
+magnetostrictive material,磁致伸缩材料,材料,磁化状态改变时发生尺寸变化的功能材料，用于换能与精密驱动。,
+soft magnetic material,软磁材料,材料,矫顽力低、易于磁化与退磁的磁性材料，常用于铁芯。,
+hard magnetic material,硬磁材料,材料,矫顽力高、经磁化后能长期保持强磁性的永磁材料。,permanent magnetic material
+giant magnetoresistance,巨磁电阻,材料,磁性多层膜电阻随外磁场显著变化的效应，是磁存储读出头的基础。,GMR
+thermoelectric material,热电材料,材料,基于塞贝克效应与珀尔帖效应实现热能与电能直接转换的材料。,
+superconducting material,超导材料,材料,临界温度以下电阻消失并表现完全抗磁性的材料。,superconductor
+photoelectric material,光电材料,材料,吸收光子后产生电信号或载流子的功能材料，用于探测器。,
+photovoltaic material,光伏材料,材料,利用光生伏特效应将太阳能直接转换为电能的半导体材料。,
+luminescent material,发光材料,材料,吸收能量后以光辐射形式释放能量的材料，包括荧光与磷光材料。,phosphor material
+phosphor,荧光粉,材料,受紫外光或电子束激发发出可见光的粉末状发光材料。,
+dielectric material,介电材料,材料,以感应极化方式储存电能的绝缘材料，广泛用于电容器。,
+piezoresistive material,压阻材料,材料,电阻率随机械应变显著变化的材料，用于压力与应变传感。,
+hydrogen storage material,储氢材料,材料,能可逆吸放氢气或氢化物的材料，用于氢能储运。,
+nonlinear optical material,非线性光学材料,材料,光学性质随光强非线性变化、可实现变频与调制的材料。,NLO material
+electrochromic material,电致变色材料,材料,在外加电压作用下发生可逆颜色变化的智能调光材料。,
+smart material,智能材料,材料,能感知环境刺激并作出可控响应的新一代功能材料。,intelligent material
+shape memory alloy,形状记忆合金,材料,经变形后可通过加热回复原始形状的合金，典型代表为镍钛合金。,SMA
+shape memory polymer,形状记忆聚合物,材料,在温度等刺激下从临时形状回复初始形状的智能高分子。,SMP
+self-healing material,自修复材料,材料,受损后能通过内在或外在机制自动修复裂纹与性能的材料。,self-repairing material
+magnetorheological fluid,磁流变液,材料,粘度随外加磁场毫秒级可逆变化的悬浮液，用于可控阻尼器。,MR fluid; MRF
+electrorheological fluid,电流变液,材料,粘度随外加电场快速可逆变化的智能流体。,ER fluid; ERF
+electroactive polymer,电活性聚合物,材料,在电场激励下产生显著形变或力输出的高分子材料。,EAP
+thermochromic material,热致变色材料,材料,颜色随温度变化发生可逆改变的感温功能材料。,
+photochromic material,光致变色材料,材料,受光照激发发生可逆颜色变化的材料，用于变色镜片。,
+stimuli-responsive material,刺激响应材料,材料,对温度、pH、光或电等外界刺激产生理化性质突变的材料。,stimulus-responsive material
+auxetic material,负泊松比材料,材料,受拉伸时横向反而膨胀的特异力学材料。,auxetics
+metamaterial,超材料,材料,由人工设计微结构获得天然材料不具备的超常物理性质的复合材料。,
+biomaterial,生物材料,材料,用于与生物系统接触以诊断、治疗或替换组织器官的工程材料。,biomedical material
+biocompatibility,生物相容性,材料,材料在特定应用中与机体相互作用而不引起不良反应的能力。,
+hydroxyapatite,羟基磷灰石,材料,成分与骨组织无机质相近的钙磷陶瓷，常用作骨修复材料。,HA; HAp
+bioactive glass,生物活性玻璃,材料,植入体内能与骨组织形成化学键合的硅酸盐基玻璃材料。,
+biodegradable polymer,可降解聚合物,材料,在生理环境中可逐步降解并被吸收代谢的高分子材料。,
+polylactic acid,聚乳酸,材料,由乳酸聚合制成的可降解热塑性聚酯，用于缝合线与包装。,PLA
+medical titanium alloy,医用钛合金,材料,生物相容性优异、用于骨植入物与人工关节的钛基合金。,biomedical titanium alloy
+tissue scaffold,组织工程支架,材料,为细胞黏附增殖与组织再生提供三维支撑的临时结构材料。,scaffold
+hydrogel,水凝胶,材料,含大量水分的三维交联聚合物网络，与软组织性能相近。,
+chitosan,壳聚糖,材料,由甲壳素脱乙酰得到的天然碱性多糖，具良好生物相容性。,
+collagen,胶原,材料,动物结缔组织主要结构蛋白，是常用的天然生物材料。,
+drug delivery carrier,药物递送载体,材料,负载药物并控制其释放速率与靶向部位的功能材料。,drug carrier
+bioceramic,生物陶瓷,材料,用于修复或替换人体硬组织等用途的陶瓷材料。,biomedical ceramic
+degradable metal,可降解金属,材料,在体内环境中逐渐腐蚀降解并被吸收的金属植入材料，如镁合金。,biodegradable metal
+surface modification,表面改性,材料,通过物理化学方法改变材料表面成分与结构以改善性能的处理。,
+thin film,薄膜,材料,厚度从纳米到微米级、附着于基体表面并具有特殊功能的材料层。,
+physical vapor deposition,物理气相沉积,材料,在真空中以蒸发或溅射等物理过程制备薄膜的技术。,PVD
+chemical vapor deposition,化学气相沉积,材料,利用气相化学反应在基体表面沉积固态薄膜的技术。,CVD
+sputtering,溅射,材料,用等离子体离子轰击靶材使原子逸出并沉积成膜的镀膜工艺。,sputter deposition
+evaporation deposition,真空蒸镀,材料,在真空中加热使材料蒸发并在基体表面凝结成膜的工艺。,vacuum evaporation
+atomic layer deposition,原子层沉积,材料,以前驱体交替自限制反应逐层生长的精密薄膜制备技术。,ALD
+sol-gel method,溶胶-凝胶法,材料,由溶液经溶胶凝胶转变制备氧化物薄膜与粉体的湿化学方法。,sol-gel process
+plasma spraying,等离子喷涂,材料,用高温等离子焰流熔化粉末并喷射沉积成涂层的技术。,plasma spray
+hard coating,硬质涂层,材料,沉积于工具或零件表面以提高耐磨性的高硬度薄膜层。,
+diamond-like carbon,类金刚石碳膜,材料,兼具高硬度与低摩擦系数的非晶碳薄膜。,DLC
+anti-reflection coating,增透膜,材料,利用干涉相消减少表面反射、提高透过率的光学薄膜。,AR coating; antireflection coating
+protective coating,防护涂层,材料,覆盖于基体表面以隔绝腐蚀介质或磨损环境的覆盖层。,
+conversion coating,转化膜,材料,基体金属经化学或电化学处理原位生成的保护性表面膜层。,
+electroless plating,化学镀,材料,无需外加电流、依靠自催化氧化还原反应沉积金属镀层的工艺。,electroless deposition
+film thickness,膜厚,材料,薄膜或涂层在垂直基面方向上的尺寸，是控制性能的关键参数。,
+computational materials science,计算材料科学,材料,利用计算模拟与数据方法研究材料结构、性能与制备的学科。,
+first-principles calculation,第一性原理计算,材料,不依赖经验参数、基于量子力学基本原理求解材料性质的计算方法。,ab initio calculation
+density functional theory,密度泛函理论,材料,以电子密度为基本变量计算多电子体系基态性质的量子理论。,DFT
+molecular dynamics,分子动力学,材料,通过数值求解原子运动方程研究体系随时间演化行为的模拟方法。,MD
+Monte Carlo simulation,蒙特卡罗模拟,材料,利用随机抽样统计求解体系平衡性质与演化过程的数值方法。,
+finite element method,有限元法,材料,将连续体离散为有限单元求解场问题的数值分析方法。,FEM
+phase-field method,相场法,材料,以弥散界面描述微结构演化、模拟凝固与相变过程的计算方法。,
+crystal plasticity,晶体塑性,材料,基于滑移系与位错机制描述单晶或多晶塑性变形的理论。,
+CALPHAD,相图计算,材料,基于热力学模型耦合计算多元体系相图与热力学性质的方法。,calculation of phase diagrams
+materials genome initiative,材料基因组计划,材料,通过高通量计算与实验加速新材料研发的战略计划。,MGI
+machine learning potential,机器学习势,材料,用机器学习拟合第一性原理数据获得的高精度原子间相互作用势。,ML potential
+ab initio molecular dynamics,从头算分子动力学,材料,在分子动力学演化中实时由第一性原理计算原子受力的模拟方法。,AIMD
+microstructure simulation,微观组织模拟,材料,对晶粒生长、析出与织构等组织演化进行数值再现的模拟。,
+multiscale modeling,多尺度模拟,材料,耦合不同时间与空间尺度方法研究材料行为贯序关联的模拟策略。,
+interatomic potential,原子间势,材料,描述原子间相互作用能的经验或半经验函数，是分子模拟基础。,empirical potential
+additive manufacturing,增材制造,材料,依据三维模型逐层堆积材料直接成形零件的制造技术。,AM; 3D printing
+selective laser melting,选区激光熔化,材料,用高能激光选择性熔化金属粉末逐层成形致密零件的工艺。,SLM
+selective laser sintering,选区激光烧结,材料,激光扫描使粉末颗粒局部烧结粘结逐层成形的增材工艺。,SLS
+fused deposition modeling,熔融沉积成型,材料,加热挤出热塑性丝材并逐层堆积成形零件的增材工艺。,FDM
+stereolithography,立体光刻,材料,用紫外光逐层固化光敏树脂成形高精度零件的工艺。,SLA
+electron beam melting,电子束熔化,材料,真空中以电子束熔化金属粉末逐层堆积成形零件的工艺。,EBM
+metal powder,金属粉末,材料,粒度与球形度受控的金属颗粒原料，是增材制造的关键耗材。,
+powder bed fusion,粉末床熔融,材料,在粉床上逐层选择性熔融粉末实现成形的增材工艺类别。,PBF
+directed energy deposition,定向能量沉积,材料,同步输送粉末或丝材并以聚焦能量熔覆堆积的增材工艺。,DED
+binder jetting,粘结剂喷射,材料,向粉末层选择性喷射粘结剂固化成形再烧结致密的工艺。,BJ
+3D printing filament,3D打印丝材,材料,用于熔融沉积成型的线状热塑性原料，通常为卷盘包装。,printing filament
+photosensitive resin,光敏树脂,材料,在特定波长光照下快速聚合固化的液态树脂，用于立体光刻。,photopolymer resin; UV resin
+build direction,成形方向,材料,增材制造中零件逐层堆积的方向，影响力学性能各向异性。,building direction
+support structure,支撑结构,材料,增材制造中为悬垂特征提供支撑并在成形后去除的辅助结构。,
+hot isostatic pressing,热等静压,材料,在高温高压惰性气体中消除内部孔隙、致密化制件的处理工艺。,HIP
+failure analysis,失效分析,材料,查明构件失效模式、原因与机理并提出改进对策的系统分析。,
+fatigue fracture,疲劳断裂,材料,构件在循环应力下经裂纹萌生扩展而发生的断裂失效。,
+brittle fracture,脆性断裂,材料,断裂前几乎不发生宏观塑性变形的低能断裂，断口平齐。,
+ductile fracture,韧性断裂,材料,断裂前发生显著塑性变形的高能断裂，断口呈纤维状。,
+intergranular fracture,沿晶断裂,材料,裂纹沿晶界扩展的断裂方式，常与晶界弱化有关。,
+transgranular fracture,穿晶断裂,材料,裂纹穿过晶粒内部扩展的断裂方式。,
+hydrogen embrittlement,氢脆,材料,氢进入金属内部导致塑性韧性下降而发生脆断的现象。,HE
+fatigue striation,疲劳辉纹,材料,疲劳断口上与裂纹逐次扩展相对应的微观条带形貌。,striation
+fracture mechanics,断裂力学,材料,研究含裂纹构件裂纹扩展规律与断裂判据的力学分支。,
+creep rupture,蠕变断裂,材料,材料在高温恒应力下经长时间蠕变变形后发生的断裂。,stress rupture
+lithium iron phosphate,磷酸铁锂,材料,具有橄榄石结构的低成本高安全锂离子正极材料,LFP
+ternary cathode material,三元正极材料,材料,由镍钴锰或镍钴铝复合氧化物构成的高能量密度正极材料,NCM; NCA
+high-nickel cathode material,高镍正极材料,材料,镍含量较高以提升容量但稳定性下降的三元正极材料,nickel-rich cathode material
+lithium-rich manganese-based cathode,富锂锰基正极材料,材料,利用阴离子氧化还原获得超高比容量的层状正极材料,
+silicon-carbon anode,硅碳负极,材料,将硅与碳复合以兼顾高容量与循环稳定性的锂离子电池负极材料,Si/C anode
+lithium metal anode,锂金属负极,材料,以金属锂为活性物质具有最高理论比容量的负极体系,
+solid-state electrolyte,固态电解质,材料,在固态电池中传导锂离子并兼作隔膜的不可燃固体离子导体,SSE
+sulfide solid electrolyte,硫化物固态电解质,材料,离子电导率高且易冷压成形但空气稳定性差的固态电解质,
+oxide solid electrolyte,氧化物固态电解质,材料,化学稳定性好但界面阻抗较大的石榴石型等固态电解质,
+solid polymer electrolyte,固态聚合物电解质,材料,以聚合物基体溶解锂盐实现离子传输的柔性固态电解质,SPE
+sulfur cathode,硫正极,材料,理论比容量高成本低但存在穿梭效应的锂硫电池正极材料,
+sodium-ion cathode material,钠离子电池正极材料,材料,以层状氧化物或聚阴离子化合物为主的低成本钠电正极材料,
+transition metal dichalcogenide,过渡金属硫族化合物,材料,具有层状结构带隙可调的一类二维半导体材料,TMD
+molybdenum disulfide,二硫化钼,材料,单层呈直接带隙可用于晶体管与催化的典型二维材料,MoS2
+hexagonal boron nitride,六方氮化硼,材料,具有类石墨烯层状结构的宽带隙绝缘二维材料,h-BN
+black phosphorus,黑磷,材料,具有褶皱层状结构与可调带隙及高载流子迁移率的二维材料,
+van der Waals heterostructure,范德瓦尔斯异质结,材料,由不同二维材料依靠范德瓦尔斯力堆叠形成的功能异质结构,vdW heterostructure
+graphene oxide,氧化石墨烯,材料,石墨烯经氧化引入含氧官能团后得到的可分散二维材料,GO
+topological material,拓扑材料,材料,体态与表面电子态受拓扑保护的具有奇异输运性质的材料,
+high-entropy alloy,高熵合金,材料,由五种及以上主元近等比构成具有优异综合性能的多主元合金,HEA
+medium-entropy alloy,中熵合金,材料,由三至四种主元构成构型熵介于常规与高熵合金之间的合金,MEA
+refractory high-entropy alloy,难熔高熵合金,材料,由难熔金属元素构成适用于高温环境的多主元合金,
+compositionally complex alloy,成分复杂合金,材料,成分空间宽广包含高熵与中熵合金的多主元合金统称,CCA
+cocktail effect,鸡尾酒效应,材料,高熵合金中多主元协同作用带来超出单一组元的综合性能效应,
+severe lattice distortion,严重晶格畸变,材料,高熵合金中不同尺寸原子随机占位导致的显著晶格畸变现象,
+sluggish diffusion,迟滞扩散,材料,高熵合金中多主元相互作用导致原子扩散速率降低的效应,
+biobased polymer,生物基聚合物,材料,以可再生生物质为原料合成用于替代石油基塑料的高分子材料,bio-based polymer
+polybutylene adipate terephthalate,聚己二酸对苯二甲酸丁二酯,材料,兼具柔性与可堆肥降解性的脂肪族芳香族共聚酯材料,PBAT
+polyhydroxyalkanoate,聚羟基脂肪酸酯,材料,由微生物发酵合成的可完全生物降解的聚酯类材料,PHA
+compostable plastic,可堆肥塑料,材料,在工业堆肥条件下可完全分解为水二氧化碳与生物质的塑料,
+degradable magnesium alloy,可降解镁合金,材料,在生理环境中可逐步腐蚀降解用于骨植入的医用镁合金,
+intrinsic self-healing polymer,本征型自修复聚合物,材料,依靠分子链内可逆键作用无需外加修复剂即可自主愈合损伤的聚合物,
+vitrimer,类玻璃高分子,材料,具有动态共价键网络兼具热固性强度与可再加工性的高分子材料,
+materials informatics,材料信息学,材料,运用数据科学与机器学习方法挖掘材料成分工艺性能关系的交叉学科,
+high-throughput screening of materials,材料高通量筛选,材料,利用并行计算与实验快速从候选空间筛选目标材料的方法,
+data-driven materials design,数据驱动材料设计,材料,以材料数据库与统计模型为基础反向设计满足目标性能的新材料的方法,
+machine learning for materials,材料机器学习,材料,利用数据驱动模型预测材料性能并辅助成分与工艺设计的方法,
+autonomous materials discovery,材料自主发现,材料,由人工智能驱动结合机器人实验自动探索新材料的研发模式,
+perovskite solar cell material,钙钛矿光伏材料,材料,具有ABX3晶体结构吸光系数高的新一代光伏材料,perovskite photovoltaic material
+perovskite light-emitting diode,钙钛矿发光二极管,材料,以金属卤化物钙钛矿为发光层的外量子效率高的发光器件,PeLED
+quantum well,量子阱,材料,载流子在某一维度受限形成分立能级的半导体低维结构,
+zeolitic imidazolate framework,沸石咪唑酯骨架,材料,由金属离子与咪唑配体构成兼具沸石拓扑与稳定性的多孔晶态材料,ZIF
+hydrogen-bonded organic framework,氢键有机框架,材料,由有机单元通过氢键组装形成的结构可调多孔晶态材料,HOF
+aerogel,气凝胶,材料,以气体为分散介质具有纳米多孔结构的超轻低导热固体材料,
+double network hydrogel,双网络水凝胶,材料,由刚柔两种互穿网络构成具有高断裂韧性的高强度水凝胶,DN hydrogel
+eutectic high-entropy alloy,共晶高熵合金,材料,兼具共晶组织优异铸造性与多主元强韧化效果的高熵合金,EHEA
+acoustic metamaterial,声学超材料,材料,通过人工微结构实现负等效参数从而超常调控声波传播的功能材料,
+photonic crystal,光子晶体,材料,折射率周期性变化形成光子带隙从而调控光传播的人工材料,
+electrocaloric material,电卡效应材料,材料,在电场变化下产生可逆绝热温变可用于固态制冷的功能材料,
+layered double hydroxide,层状双氢氧化物,材料,层板带正电荷且层间可插层阴离子的二维功能材料,LDH

@@ -1,0 +1,52 @@
+--- a/D:/sw-task-check/app/server.js
++++ b/D:/sw-task-check/app/server.js
+@@ -24,2 +24,3 @@
+ const PORT = Number(process.env.SW_PORT || 8088);
++const reviewRules = require('./review-rules');
+ const HOST = process.env.SW_HOST || '0.0.0.0';
+
+@@ -151,2 +152,5 @@
+     samplingRates: { '14d': 0.3, '7d': 0.2, '5d': 0.2, '3d': 0.15, '1d': 0.15 },
++    rulesVersion: '0.2.0',
++    ruleTier: 'auto',
++    accuracyFirst: true,
+   };
+
+@@ -1017,8 +1021,23 @@
+   const combined = texts.join('\n\n').slice(0, 40000) || `案件信息：${JSON.stringify(caseObj.fields || {})}`;
+-  const prompt = REVIEW_PROMPT(task.category) + '\n' + combined;
+-
+-  const localRaw = await ollamaGenerate(db.settings.localModel, prompt, true);
++  const detectedDomain = reviewRules.detectDomain(combined);
++  const jurisdiction = reviewRules.detectJurisdiction(combined, caseObj.fields);
++  const route = reviewRules.chooseModels({
++    category: task.category, domain: detectedDomain.domain,
++    jurisdiction, settings: db.settings,
++  });
++  const rulePrompt = reviewRules.buildRulePrompt({
++    domain: detectedDomain.domain, jurisdiction,
++    tier: route.tier, includeGlossary: task.category === '翻译审核',
++  });
++  const prompt = REVIEW_PROMPT(task.category) + rulePrompt + '\n' + combined;
++
++  const localRaw = await ollamaGenerate(route.analysisModel, prompt, true);
+
+@@ -1043,6 +1062,16 @@
+     finalResult,
+     completedAt: new Date().toISOString(),
++    ruleMeta: {
++      rulesVersion: reviewRules.RULES.version || '0.0.0',
++      domain: detectedDomain.label,
++      domainEvidence: detectedDomain.hits,
++      jurisdiction,
++      modelTier: `L${route.tier}`,
++      analysisModel: route.analysisModel,
++      onlineRole: route.onlineRole,
++    },
+   };
+
+=== 说明 ===
+1. 该补丁把 `review-rules.js` 的规则分层、领域/法域识别、术语表与模型路由接入自动审核。
+2. 应用前先备份：`copy D:\sw-task-check\app\server.js D:\sw-task-check\app\server.js.bak`
+3. 应用后执行：`node --check D:\sw-task-check\app\server.js`，再重启服务。
+4. 本轮编辑 server.js 的请求未获授权，因此补丁仅提供，未自动应用。

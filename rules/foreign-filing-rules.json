@@ -1,0 +1,315 @@
+{
+  "version": "1.0.0",
+  "title": "涉外新申请撰写与翻译质量要求（结构化规则集）",
+  "description": "来源：外内新申请撰写审核要求 2026.12.8（涉外代理部）+ 新申请翻译质量要求 2026.12.7。执行顺序：先形式错误清零（deterministic），再优质大模型深度审核（llm）。priority 数值越小越优先。",
+  "executionPolicy": {
+    "formFirst": true,
+    "stages": [
+      { "stage": 1, "name": "形式错误清零", "checkType": "deterministic", "priorityRange": [1, 5], "mustPassBeforeLLM": true },
+      { "stage": 2, "name": "技术事实与公开充分", "checkType": "llm", "priorityRange": [6, 8] },
+      { "stage": 3, "name": "海外视角与翻译质量", "checkType": "llm", "priorityRange": [9, 12] }
+    ]
+  },
+  "rules": [
+    {
+      "id": "F-3.4.01",
+      "source": "撰写审核要求 3.4",
+      "category": "形式错误",
+      "checkType": "deterministic",
+      "priority": 1,
+      "title": "全文术语统一",
+      "content": "全文术语统一，例如结构/步骤/参数全文统一名称。检测同一技术对象在全文出现不同名称的情况。",
+      "check": { "type": "term_consistency", "scope": "fulltext", "severity": "error" }
+    },
+    {
+      "id": "F-3.4.02",
+      "source": "撰写审核要求 3.4",
+      "category": "形式错误",
+      "checkType": "deterministic",
+      "priority": 1,
+      "title": "公式与附图格式清晰度不降低",
+      "content": "全文公式、附图的格式和清晰度等质量不得比交底材料差，不得降低公式、附图的质量和清晰度，不得格式混乱。",
+      "check": { "type": "formula_figure_format", "scope": "fulltext", "severity": "error" }
+    },
+    {
+      "id": "F-3.4.03",
+      "source": "撰写审核要求 3.4",
+      "category": "形式错误",
+      "checkType": "deterministic",
+      "priority": 1,
+      "title": "权利要求主题与申请文件主题一致",
+      "content": "权利要求主题与申请文件主题应保持一致。",
+      "check": { "type": "topic_consistency", "scope": "claims_vs_spec", "severity": "error" }
+    },
+    {
+      "id": "F-3.4.04",
+      "source": "撰写审核要求 3.4",
+      "category": "形式错误",
+      "checkType": "deterministic",
+      "priority": 1,
+      "title": "一项权利要求有且仅有一个句号",
+      "content": "一项权利要求中必须有且只能有一个句号（句末句号）。检测每项权利要求中的句号数量，多句号或无句号均报错。",
+      "check": { "type": "single_period_per_claim", "scope": "claims", "severity": "error" }
+    },
+    {
+      "id": "F-3.4.05",
+      "source": "撰写审核要求 3.4",
+      "category": "形式错误",
+      "checkType": "deterministic",
+      "priority": 1,
+      "title": "权利要求编号连续",
+      "content": "权利要求的编号应当连续，从1起无跳号、无重复。",
+      "check": { "type": "claim_numbering_continuous", "scope": "claims", "severity": "error" }
+    },
+    {
+      "id": "F-3.4.06",
+      "source": "撰写审核要求 3.4",
+      "category": "形式错误",
+      "checkType": "deterministic",
+      "priority": 1,
+      "title": "附图说明与附图图数一致",
+      "content": "说明书附图说明应与说明书附图的图数保持一致，不得少介绍一幅或多幅附图。",
+      "check": { "type": "figure_description_count", "scope": "spec", "severity": "error" }
+    },
+    {
+      "id": "F-3.4.07",
+      "source": "撰写审核要求 3.4",
+      "category": "形式错误",
+      "checkType": "deterministic",
+      "priority": 1,
+      "title": "附图标记序号一致",
+      "content": "说明书实施例中的附图标记序号应当与说明书附图中的附图标记保持一致，不应出现标记遗漏或说明书中未提及的标记。",
+      "check": { "type": "figure_reference_consistency", "scope": "spec_vs_figures", "severity": "error" }
+    },
+    {
+      "id": "F-3.1.01",
+      "source": "撰写审核要求 3.1",
+      "category": "技术事实",
+      "checkType": "llm",
+      "priority": 6,
+      "title": "权利要求/发明内容/实施例记载交底材料具体技术方案",
+      "content": "审核权利要求、发明内容、具体实施例是否记载了交底材料中提供的具体技术方案。不得因上位概括导致全文没有一处体现客户提供的具体技术方案。",
+      "check": { "type": "disclosure_fidelity", "scope": "claims_invention_embodiments", "severity": "error" }
+    },
+    {
+      "id": "F-3.1.02",
+      "source": "撰写审核要求 3.1",
+      "category": "技术事实",
+      "checkType": "llm",
+      "priority": 6,
+      "title": "从属权利要求严格对应交底方案",
+      "content": "需要有从属权利要求严格对应交底材料的具体技术方案。",
+      "check": { "type": "dependent_claim_mapping", "scope": "dependent_claims", "severity": "error" }
+    },
+    {
+      "id": "F-3.1.03",
+      "source": "撰写审核要求 3.1",
+      "category": "技术事实",
+      "checkType": "llm",
+      "priority": 6,
+      "title": "实施例严格对应交底方案",
+      "content": "需要有实施例严格对应交底材料的具体技术方案。",
+      "check": { "type": "embodiment_mapping", "scope": "embodiments", "severity": "error" }
+    },
+    {
+      "id": "F-3.1.04",
+      "source": "撰写审核要求 3.1",
+      "category": "技术事实",
+      "checkType": "deterministic",
+      "priority": 3,
+      "title": "公式100%一致性体现",
+      "content": "交底材料具有公式的，需要以100%的一致性体现各个公式，不得将任何公式转换为纯文字表述而不记载公式。",
+      "check": { "type": "formula_fidelity", "scope": "fulltext_vs_disclosure", "severity": "error" }
+    },
+    {
+      "id": "F-3.1.05",
+      "source": "撰写审核要求 3.1",
+      "category": "技术事实",
+      "checkType": "deterministic",
+      "priority": 3,
+      "title": "附图不得转纯文字",
+      "content": "交底材料具有附图的，不得将附图转换为纯文字表述而不记载附图本身。",
+      "check": { "type": "figure_fidelity", "scope": "fulltext_vs_disclosure", "severity": "error" }
+    },
+    {
+      "id": "F-3.2.01",
+      "source": "撰写审核要求 3.2（PCT形式审核）",
+      "category": "公开充分",
+      "checkType": "llm",
+      "priority": 7,
+      "title": "权利要求逐字通读、发现违背常理表述",
+      "content": "权利要求需要逐字通读，能够理解技术方案，努力发现明显违背常理的表述。",
+      "check": { "type": "claim_sanity", "scope": "claims", "severity": "warning" }
+    },
+    {
+      "id": "F-3.2.02",
+      "source": "撰写审核要求 3.2",
+      "category": "公开充分",
+      "checkType": "llm",
+      "priority": 7,
+      "title": "自定义术语/代号/缩写须有定义",
+      "content": "权利要求中是否具有自定义术语/代号/缩写，如果有，说明书中应当提供明确定义。",
+      "check": { "type": "custom_term_defined", "scope": "claims_vs_spec", "severity": "error" }
+    },
+    {
+      "id": "F-3.2.03",
+      "source": "撰写审核要求 3.2",
+      "category": "公开充分",
+      "checkType": "llm",
+      "priority": 7,
+      "title": "相对概念术语须有明确定义/数值范围",
+      "content": "权利要求中是否具有相对概念术语（高/低/快/慢/轻/重/大/小等），如果有，说明书中应当提供明确的定义/数值范围，以清楚限定边界。",
+      "check": { "type": "relative_term_defined", "scope": "claims_vs_spec", "severity": "error" }
+    },
+    {
+      "id": "F-3.2.04",
+      "source": "撰写审核要求 3.2",
+      "category": "公开充分",
+      "checkType": "llm",
+      "priority": 7,
+      "title": "参数须有定义及测试方法",
+      "content": "权利要求中是否具有参数，如果有，说明书中应当针对各个参数提供定义以及测试方法。",
+      "check": { "type": "parameter_defined", "scope": "claims_vs_spec", "severity": "error" }
+    },
+    {
+      "id": "F-3.2.05",
+      "source": "撰写审核要求 3.2",
+      "category": "公开充分",
+      "checkType": "llm",
+      "priority": 7,
+      "title": "公式须有解释且变量有定义",
+      "content": "权利要求中是否有公式，如果有，需要对公式有解释，且每个变量应当有清楚的定义。",
+      "check": { "type": "formula_variables_defined", "scope": "claims_vs_spec", "severity": "error" }
+    },
+    {
+      "id": "F-3.2.06",
+      "source": "撰写审核要求 3.2",
+      "category": "公开充分",
+      "checkType": "llm",
+      "priority": 7,
+      "title": "不得引用其他专利文献替代撰写内容",
+      "content": "权利要求、发明内容、实施例、测试例不得采用引用其他专利文献的方式替代应当撰写的内容。",
+      "check": { "type": "no_patent_substitution", "scope": "fulltext", "severity": "error" }
+    },
+    {
+      "id": "F-3.2.07",
+      "source": "撰写审核要求 3.2",
+      "category": "公开充分",
+      "checkType": "llm",
+      "priority": 7,
+      "title": "测试例/实验例须指明对象并完整记载方法",
+      "content": "说明书中具有测试例、实验例时，应当清楚指明测试的对象，完整记载测试方法/实验方法。",
+      "check": { "type": "test_example_complete", "scope": "spec", "severity": "error" }
+    },
+    {
+      "id": "F-3.2.08",
+      "source": "撰写审核要求 3.2",
+      "category": "公开充分",
+      "checkType": "llm",
+      "priority": 7,
+      "title": "测试方法不得仅引用国标",
+      "content": "说明书中提及的各种测试方法，不得仅引用国标，应当提供具体的测试方法步骤和条件。",
+      "check": { "type": "test_method_detailed", "scope": "spec", "severity": "error" }
+    },
+    {
+      "id": "F-3.3.01",
+      "source": "撰写审核要求 3.3",
+      "category": "海外视角",
+      "checkType": "llm",
+      "priority": 9,
+      "title": "结合海外专利法审核保护主题全面性",
+      "content": "结合海外国家的专利法审核权利要求中的保护主题是否全面。",
+      "check": { "type": "overseas_topic_coverage", "scope": "claims", "severity": "warning" }
+    },
+    {
+      "id": "F-3.3.02",
+      "source": "撰写审核要求 3.3",
+      "category": "海外视角",
+      "checkType": "llm",
+      "priority": 9,
+      "title": "保护主题属于海外目标国家客体或可修改",
+      "content": "权利要求的保护主题是否属于海外目标国家的保护客体，如果不属于，能否修改。",
+      "check": { "type": "overseas_eligible_subject", "scope": "claims", "severity": "warning" }
+    },
+    {
+      "id": "T-01",
+      "source": "翻译质量要求 1",
+      "category": "翻译质量",
+      "checkType": "llm",
+      "priority": 10,
+      "title": "理解技术方案基础上的真实准确翻译",
+      "content": "理解技术方案，确保译文在技术角度上真实、符合本领域科学逻辑、准确。不允许不理解技术方案时仅字面直译；无法理解可联系客户沟通。",
+      "check": { "type": "translation_technical_accuracy", "scope": "translation", "severity": "error" }
+    },
+    {
+      "id": "T-02",
+      "source": "翻译质量要求 2",
+      "category": "翻译质量",
+      "checkType": "llm",
+      "priority": 10,
+      "title": "针对原文缺陷批注或在译文中克服",
+      "content": "针对申请文件原文的缺陷进行批注，或调整译文表述克服原文缺陷，使译文不存在缺陷。",
+      "check": { "type": "source_defect_handled", "scope": "translation", "severity": "warning" }
+    },
+    {
+      "id": "T-03",
+      "source": "翻译质量要求 3",
+      "category": "形式错误",
+      "checkType": "deterministic",
+      "priority": 2,
+      "title": "组织语法无错误、无语法歧义",
+      "content": "组织语法，确保无语法错误，且不因语法导致歧义。",
+      "check": { "type": "grammar_no_error", "scope": "fulltext", "severity": "error" }
+    },
+    {
+      "id": "T-04",
+      "source": "翻译质量要求 4",
+      "category": "专业术语",
+      "checkType": "llm",
+      "priority": 10,
+      "title": "查询专业术语，用词准确",
+      "content": "查询专业术语，确保术语翻译用词准确。",
+      "check": { "type": "term_translation_accuracy", "scope": "translation", "severity": "error" }
+    },
+    {
+      "id": "T-05",
+      "source": "翻译质量要求 5",
+      "category": "形式错误",
+      "checkType": "deterministic",
+      "priority": 1,
+      "title": "统一术语译文，全文一致",
+      "content": "统一术语译文，确保同一术语在全文的译文一致。",
+      "check": { "type": "translation_term_consistency", "scope": "fulltext", "severity": "error" }
+    },
+    {
+      "id": "T-06",
+      "source": "翻译质量要求 6",
+      "category": "形式错误",
+      "checkType": "deterministic",
+      "priority": 1,
+      "title": "译文完整性，无漏词/漏句/漏段",
+      "content": "核实译文完整性，确保无漏翻内容，例如漏词、漏句、漏段。",
+      "check": { "type": "translation_completeness", "scope": "translation_vs_source", "severity": "error" }
+    },
+    {
+      "id": "T-07",
+      "source": "翻译质量要求 7",
+      "category": "形式错误",
+      "checkType": "deterministic",
+      "priority": 2,
+      "title": "无翻译笔误、无与原文不一致",
+      "content": "全文核对，确保无翻译笔误，无明显的与原文不一致，例如：『苹果』翻译成『香蕉』、『10』翻译成『20』。",
+      "check": { "type": "translation_no_typo", "scope": "translation_vs_source", "severity": "error" }
+    },
+    {
+      "id": "T-08",
+      "source": "翻译质量要求 8",
+      "category": "形式错误",
+      "checkType": "deterministic",
+      "priority": 1,
+      "title": "译文全文无单词拼写错误",
+      "content": "确保译文全文无单词拼写错误。",
+      "check": { "type": "spelling_no_error", "scope": "fulltext", "severity": "error" }
+    }
+  ]
+}

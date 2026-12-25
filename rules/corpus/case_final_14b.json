@@ -1,0 +1,90 @@
+{
+  "result": "需修改",
+  "issues": [
+    {
+      "ruleId": "E01",
+      "category": "附图说明",
+      "severity": "高",
+      "description": "附图说明提及图2但说明书附图未包含",
+      "location": "附图说明图2行"
+    },
+    {
+      "ruleId": "E01",
+      "category": "附图说明",
+      "severity": "高",
+      "description": "附图说明提及图8但说明书附图未包含",
+      "location": "附图说明图8行"
+    },
+    {
+      "ruleId": "E01",
+      "category": "正文引用",
+      "severity": "高",
+      "description": "正文引用图2但说明书附图缺失",
+      "location": "正文引用图2处"
+    },
+    {
+      "ruleId": "E01",
+      "category": "正文引用",
+      "severity": "高",
+      "description": "正文引用图21但说明书附图缺失",
+      "location": "正文引用图21处"
+    },
+    {
+      "ruleId": "I03",
+      "category": "权利要求参数值",
+      "severity": "高",
+      "description": "权利要求中的参数值在说明书未找到对应记载：100 mg, 100mg, 10mg, 120mg, 12mg, 140mg, 15.3 mg, 15.3mg, 150mg, 16mg",
+      "location": "权利要求书中相关参数值"
+    },
+    {
+      "ruleId": "F04",
+      "category": "权利要求表述",
+      "severity": "中",
+      "description": "权利要求3/12/14/17含“约”“例如”等不确定词；多处多余括号",
+      "location": "权利要求3/12/14/17"
+    },
+    {
+      "ruleId": "I02",
+      "category": "权利要求引用",
+      "severity": "中",
+      "description": "权利要求6-9“所述疾病”、11-17“所述依匹哌唑凝胶单位剂型”须核对在先引出",
+      "location": "权利要求6-9、11-17"
+    },
+    {
+      "ruleId": "E01",
+      "category": "附图标记",
+      "severity": "中",
+      "description": "附图标记5050/10/14/30等对应多个名称（多为数字误匹配，需人工确认）",
+      "location": "附图标记部分"
+    },
+    {
+      "ruleId": "E02",
+      "category": "数学式",
+      "severity": "低",
+      "description": "检出数学式未编号、变量未定义",
+      "location": "数学式部分"
+    },
+    {
+      "ruleId": "I01",
+      "category": "术语定义",
+      "severity": "低",
+      "description": "“质谱”与“MS”同时出现未见首次定义",
+      "location": "术语使用处"
+    },
+    {
+      "ruleId": "草稿污染",
+      "category": "附图说明",
+      "severity": "低",
+      "description": "附图说明图2行含修订叠加字符“图2图1…1-72…0-6377天”及未删批注【考虑是否在图1中也放入…】",
+      "location": "附图说明图2行"
+    },
+    {
+      "ruleId": "草稿污染",
+      "category": "说明书附图段",
+      "severity": "低",
+      "description": "说明书附图段含内部备注“需要特别关注：WO2025051281…实施例1、2将来只能作为对比例使用”及PAGE占位符",
+      "location": "说明书附图段末尾"
+    }
+  ],
+  "summary": "申请文件存在多处附图缺失、权利要求参数值未在说明书中记载、权利要求表述不明确、附图标记不一致、术语未定义及草稿污染问题，需进行修改以符合专利申请要求。"
+}

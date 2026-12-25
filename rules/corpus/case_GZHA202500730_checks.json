@@ -1,0 +1,774 @@
+{
+  "jurisdiction": "CN",
+  "domain": "biomedical",
+  "sectionsFound": [
+    "abstract",
+    "background",
+    "brief_description_of_drawings",
+    "claims",
+    "description",
+    "drawings",
+    "embodiments",
+    "invention_content",
+    "technical_field"
+  ],
+  "sectionHeadings": [
+    {
+      "offset": 0,
+      "key": "abstract",
+      "heading": "说明书摘要"
+    },
+    {
+      "offset": 136,
+      "key": "claims",
+      "heading": "权利要求书"
+    },
+    {
+      "offset": 3639,
+      "key": "description",
+      "heading": "说明书"
+    },
+    {
+      "offset": 3674,
+      "key": "technical_field",
+      "heading": "技术领域"
+    },
+    {
+      "offset": 3738,
+      "key": "background",
+      "heading": "背景技术"
+    },
+    {
+      "offset": 4075,
+      "key": "invention_content",
+      "heading": "发明内容"
+    },
+    {
+      "offset": 15874,
+      "key": "brief_description_of_drawings",
+      "heading": "附图说明"
+    },
+    {
+      "offset": 16272,
+      "key": "embodiments",
+      "heading": "具体实施方式"
+    },
+    {
+      "offset": 17965,
+      "key": "embodiments",
+      "heading": "实施例"
+    },
+    {
+      "offset": 29130,
+      "key": "drawings",
+      "heading": "说明书附图"
+    }
+  ],
+  "expressionInventory": {
+    "figures": {
+      "sheetNumbers": [
+        1,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "briefDescriptionNumbers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "bodyCitedNumbers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        21
+      ],
+      "abstractFigureNumbers": [],
+      "numeralsInText": [
+        {
+          "numeral": "5050",
+          "name": "处方一"
+        },
+        {
+          "numeral": "5050",
+          "name": "处方二"
+        },
+        {
+          "numeral": "5050",
+          "name": "处方十九"
+        },
+        {
+          "numeral": "10",
+          "name": "实施例"
+        },
+        {
+          "numeral": "752",
+          "name": "处方二十"
+        },
+        {
+          "numeral": "11",
+          "name": "实施例"
+        },
+        {
+          "numeral": "7508",
+          "name": "处方二十一"
+        },
+        {
+          "numeral": "25",
+          "name": "灭菌采用"
+        },
+        {
+          "numeral": "10",
+          "name": "实施例"
+        },
+        {
+          "numeral": "11",
+          "name": "实施例"
+        },
+        {
+          "numeral": "14",
+          "name": "天数"
+        },
+        {
+          "numeral": "10",
+          "name": "实施例"
+        },
+        {
+          "numeral": "11",
+          "name": "实施例"
+        },
+        {
+          "numeral": "30",
+          "name": "处方六给药组"
+        },
+        {
+          "numeral": "30",
+          "name": "处方十九给药组"
+        },
+        {
+          "numeral": "30",
+          "name": "处方二十给药组"
+        },
+        {
+          "numeral": "30",
+          "name": "处方二十一给药组"
+        },
+        {
+          "numeral": "10",
+          "name": "实施例"
+        },
+        {
+          "numeral": "10",
+          "name": "实施例"
+        },
+        {
+          "numeral": "11",
+          "name": "实施例"
+        },
+        {
+          "numeral": "10",
+          "name": "变化"
+        },
+        {
+          "numeral": "50",
+          "name": "比例"
+        },
+        {
+          "numeral": "75",
+          "name": "相同"
+        },
+        {
+          "numeral": "21",
+          "name": "不变"
+        },
+        {
+          "numeral": "52",
+          "name": "降幅"
+        },
+        {
+          "numeral": "10",
+          "name": "实施例"
+        },
+        {
+          "numeral": "10",
+          "name": "实施例"
+        },
+        {
+          "numeral": "11",
+          "name": "实施例"
+        },
+        {
+          "numeral": "46",
+          "name": "降幅"
+        },
+        {
+          "numeral": "10",
+          "name": "实施例"
+        },
+        {
+          "numeral": "10",
+          "name": "实施例"
+        },
+        {
+          "numeral": "11",
+          "name": "实施例"
+        },
+        {
+          "numeral": "14",
+          "name": "增加"
+        },
+        {
+          "numeral": "10",
+          "name": "实施例"
+        },
+        {
+          "numeral": "10",
+          "name": "实施例"
+        },
+        {
+          "numeral": "11",
+          "name": "实施例"
+        },
+        {
+          "numeral": "49",
+          "name": "增加"
+        },
+        {
+          "numeral": "37",
+          "name": "降幅达"
+        },
+        {
+          "numeral": "10",
+          "name": "实施例"
+        },
+        {
+          "numeral": "10",
+          "name": "实施例"
+        },
+        {
+          "numeral": "10",
+          "name": "实施例"
+        },
+        {
+          "numeral": "50",
+          "name": "比例"
+        },
+        {
+          "numeral": "10",
+          "name": "实施例"
+        },
+        {
+          "numeral": "45",
+          "name": "降幅"
+        },
+        {
+          "numeral": "21",
+          "name": "增加"
+        },
+        {
+          "numeral": "10",
+          "name": "实施例"
+        },
+        {
+          "numeral": "18",
+          "name": "增幅达"
+        },
+        {
+          "numeral": "105",
+          "name": "增加约"
+        },
+        {
+          "numeral": "10",
+          "name": "实施例"
+        },
+        {
+          "numeral": "19",
+          "name": "升高"
+        },
+        {
+          "numeral": "12",
+          "name": "本研究招募"
+        },
+        {
+          "numeral": "14",
+          "name": "持续"
+        },
+        {
+          "numeral": "12",
+          "name": "小时共采集"
+        },
+        {
+          "numeral": "28",
+          "name": "共采集"
+        },
+        {
+          "numeral": "2520",
+          "name": "些曲线一直绘制到"
+        },
+        {
+          "numeral": "14",
+          "name": "连续口服"
+        },
+        {
+          "numeral": "50",
+          "name": "摩尔比约"
+        },
+        {
+          "numeral": "50",
+          "name": "摩尔比约"
+        },
+        {
+          "numeral": "60",
+          "name": "依匹哌唑凝胶包含"
+        },
+        {
+          "numeral": "24",
+          "name": "使得"
+        },
+        {
+          "numeral": "330",
+          "name": "达到"
+        },
+        {
+          "numeral": "12",
+          "name": "注射给药"
+        }
+      ],
+      "numeralsInDrawings": []
+    },
+    "formulas": {
+      "numberedFormulas": [],
+      "mathLineCount": 7,
+      "sampleMathLines": [
+        "d\t\t≥1 ng/mL 维持期(d)\t49\t70\t+21 d\t\tAUC0-t(d·ng/mL)\t423\t501\t+18%",
+        "75:25 | 0.19 dL/g\tLA 比例提高效果\t\tLA:GA 比例\t50:50\t75:25\t↑LA比例\t\t特性粘度(dL/g)\t0.21\t0.19\t-0.02\t\t初期突释 Cmax(ng/mL)\t61.9\t73.9\t+19%\t\t第二峰浓度(ng/mL)\t26.3\t14.4\t-45%\t\t第二峰时间(d)\t18\t21\t+3 d\t\t≥1 ng/mL 维持期(d)\t49\t70\t+21 d\t\tAUC0-t(d·ng/mL)\t423\t501\t+18%",
+        "ss = AUC0-τ,ss / τ",
+        "Swing = （Cmax,ss − Cmin,ss）/ Cmin,ss",
+        "F = Dose / AUC0-∞",
+        "F = Dose /（Kel × AUC0-∞）（L）",
+        "MRT = AUMC0-∞ / AUC0-∞"
+      ],
+      "definitionBlocks": 7
+    },
+    "molecularFormulas": {
+      "molecularFormulas": [
+        {
+          "raw": "PK",
+          "normalized": "PK",
+          "atoms": {
+            "P": 1,
+            "K": 1
+          },
+          "context": "一项所述的方法，其特征在于，单次施用所述单位剂量的依匹哌唑凝胶或单次施用所述依匹哌唑凝胶单位剂型，使得受试者的PK结果显示，血药浓度在7天内达到第一次峰值，第一次峰值的血药浓度范围为16-275 ng/mL、16-192 ng/mL、16-124 ng/mL、16-105 ng/mL、16-73 ng/mL或16-60 ng/m"
+        }
+      ],
+      "generalFormulaMarkers": [],
+      "substituentVariables": []
+    },
+    "sequences": {
+      "seqIds": [],
+      "hasSequenceListing": false
+    }
+  },
+  "issues": [
+    {
+      "ruleId": "F04",
+      "category": "形式表达",
+      "severity": "中",
+      "description": "权利要求3 含不清楚/示例性用语“约”",
+      "evidence": "共-乙醇酸)， 可选地，所述可生物降解的缓释材料包括乳酸（丙交酯）与乙醇酸（乙交酯）摩尔比约50:50至约75:25的比例的聚(乳酸-共-乙醇酸)共聚物，可选地所述聚(乳酸-共-乙醇酸)选自聚(乳酸-共-乙醇酸)50:50或聚(乳酸-共-乙醇酸)75:25或其混合物；",
+      "location": "权利要求3",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "F04",
+      "category": "形式表达",
+      "severity": "低",
+      "description": "权利要求3 括号用法需核对（除附图标记、化学式、数学式及公认含义外应避免）",
+      "evidence": "3. 根据权利要求1或2所述的依匹哌唑凝胶，其特征在于， 所述可生物降解的缓释材料包括聚(乳酸-共-乙醇酸)， 可选地，所述可生物降解的缓释材料包括乳酸（丙交酯）与乙醇酸（乙交酯）摩尔比约50:50至约75:25的比例的聚(乳酸-共-乙醇酸)共聚物，可选地所述聚(乳酸",
+      "location": "权利要求3",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "F04",
+      "category": "形式表达",
+      "severity": "低",
+      "description": "权利要求3 括号用法需核对（除附图标记、化学式、数学式及公认含义外应避免）",
+      "evidence": "可生物降解的缓释材料包括聚(乳酸-共-乙醇酸)， 可选地，所述可生物降解的缓释材料包括乳酸（丙交酯）与乙醇酸（乙交酯）摩尔比约50:50至约75:25的比例的聚(乳酸-共-乙醇酸)共聚物，可选地所述聚(乳酸-共-乙醇酸)选自聚(乳酸-共-乙醇酸)50:50或聚(乳酸-共",
+      "location": "权利要求3",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "F04",
+      "category": "形式表达",
+      "severity": "低",
+      "description": "权利要求3 括号用法需核对（除附图标记、化学式、数学式及公认含义外应避免）",
+      "evidence": "料包括聚(乳酸-共-乙醇酸)， 可选地，所述可生物降解的缓释材料包括乳酸（丙交酯）与乙醇酸（乙交酯）摩尔比约50:50至约75:25的比例的聚(乳酸-共-乙醇酸)共聚物，可选地所述聚(乳酸-共-乙醇酸)选自聚(乳酸-共-乙醇酸)50:50或聚(乳酸-共-乙醇酸)75:2",
+      "location": "权利要求3",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "F04",
+      "category": "形式表达",
+      "severity": "低",
+      "description": "权利要求3 括号用法需核对（除附图标记、化学式、数学式及公认含义外应避免）",
+      "evidence": "解的缓释材料包括乳酸（丙交酯）与乙醇酸（乙交酯）摩尔比约50:50至约75:25的比例的聚(乳酸-共-乙醇酸)共聚物，可选地所述聚(乳酸-共-乙醇酸)选自聚(乳酸-共-乙醇酸)50:50或聚(乳酸-共-乙醇酸)75:25或其混合物； 可选地，所述溶剂包括N-甲基-2-吡",
+      "location": "权利要求3",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "F04",
+      "category": "形式表达",
+      "severity": "低",
+      "description": "权利要求3 括号用法需核对（除附图标记、化学式、数学式及公认含义外应避免）",
+      "evidence": "乙交酯）摩尔比约50:50至约75:25的比例的聚(乳酸-共-乙醇酸)共聚物，可选地所述聚(乳酸-共-乙醇酸)选自聚(乳酸-共-乙醇酸)50:50或聚(乳酸-共-乙醇酸)75:25或其混合物； 可选地，所述溶剂包括N-甲基-2-吡咯烷酮； 可选地，所述聚(乳酸-共-乙醇",
+      "location": "权利要求3",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "F04",
+      "category": "形式表达",
+      "severity": "低",
+      "description": "权利要求3 括号用法需核对（除附图标记、化学式、数学式及公认含义外应避免）",
+      "evidence": "至约75:25的比例的聚(乳酸-共-乙醇酸)共聚物，可选地所述聚(乳酸-共-乙醇酸)选自聚(乳酸-共-乙醇酸)50:50或聚(乳酸-共-乙醇酸)75:25或其混合物； 可选地，所述溶剂包括N-甲基-2-吡咯烷酮； 可选地，所述聚(乳酸-共-乙醇酸) 特性黏度为0.19-",
+      "location": "权利要求3",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "F04",
+      "category": "形式表达",
+      "severity": "低",
+      "description": "权利要求3 括号用法需核对（除附图标记、化学式、数学式及公认含义外应避免）",
+      "evidence": "-乙醇酸)共聚物，可选地所述聚(乳酸-共-乙醇酸)选自聚(乳酸-共-乙醇酸)50:50或聚(乳酸-共-乙醇酸)75:25或其混合物； 可选地，所述溶剂包括N-甲基-2-吡咯烷酮； 可选地，所述聚(乳酸-共-乙醇酸) 特性黏度为0.19-0.80dL/g、0.19-0.4",
+      "location": "权利要求3",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "F04",
+      "category": "形式表达",
+      "severity": "低",
+      "description": "权利要求3 括号用法需核对（除附图标记、化学式、数学式及公认含义外应避免）",
+      "evidence": "醇酸)75:25或其混合物； 可选地，所述溶剂包括N-甲基-2-吡咯烷酮； 可选地，所述聚(乳酸-共-乙醇酸) 特性黏度为0.19-0.80dL/g、0.19-0.40dL/g或0.19-0.38dL/g。",
+      "location": "权利要求3",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "F04",
+      "category": "形式表达",
+      "severity": "低",
+      "description": "权利要求4 括号用法需核对（除附图标记、化学式、数学式及公认含义外应避免）",
+      "evidence": "特征在于， 所述依匹哌唑凝胶包含：60mg依匹哌唑或其药物可接受的盐，100-140mg聚(乳酸-共-乙醇酸)50:50，和530-750mgN-甲基-2-吡咯烷酮； 可选地，所述依匹哌唑凝胶包含：60mg依匹哌唑或其药物可接受的盐，140mg聚(乳酸-共-乙醇酸)50",
+      "location": "权利要求4",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "F04",
+      "category": "形式表达",
+      "severity": "低",
+      "description": "权利要求4 括号用法需核对（除附图标记、化学式、数学式及公认含义外应避免）",
+      "evidence": "吡咯烷酮； 可选地，所述依匹哌唑凝胶包含：60mg依匹哌唑或其药物可接受的盐，140mg聚(乳酸-共-乙醇酸)50:50，和650mg N-甲基-2-吡咯烷酮。",
+      "location": "权利要求4",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "F04",
+      "category": "形式表达",
+      "severity": "中",
+      "description": "权利要求12 含不清楚/示例性用语“例如”",
+      "evidence": "6 ng/mL、25-65 ng/mL或46-137 ng/mL； 或者，在给药11天后，例如在第11-35天，血药浓度达到第二次峰值，第二次峰值的血药浓度范围为10-30ng/mL，可选地为13-20ng/mL，可选地为15-19ng/mL\u0005。",
+      "location": "权利要求12",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "F04",
+      "category": "形式表达",
+      "severity": "中",
+      "description": "权利要求14 含不清楚/示例性用语“约”",
+      "evidence": "为700h-1220h、800h-1100h、829h-1087h、900h-1000h或约958h\u0005。",
+      "location": "权利要求14",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "F04",
+      "category": "形式表达",
+      "severity": "中",
+      "description": "权利要求17 含不清楚/示例性用语“约”",
+      "evidence": "唑凝胶单位剂型，使得受试者的PK结果显示，血药浓度曲线具有波峰和波谷，且波峰与波谷的比值为约1.0-1.5。",
+      "location": "权利要求17",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "I02",
+      "category": "前后一致",
+      "severity": "中",
+      "description": "权利要求6 中“所述疾病选自重度抑郁”在在先引出链中未找到明确引出，需核对 antecedent basis",
+      "evidence": "述的依匹哌唑凝胶或如权利要求5所述的依匹哌唑凝胶单位剂型在制备用于治疗疾病的药物中的用途，所述疾病选自重度抑郁障碍、精神分裂症和阿尔茨海默病引起的痴呆症相关躁动中的一种或多种。",
+      "location": "权利要求6",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "I02",
+      "category": "前后一致",
+      "severity": "中",
+      "description": "权利要求7 中“所述疾病选自重度抑郁”在在先引出链中未找到明确引出，需核对 antecedent basis",
+      "evidence": "任一项所述的依匹哌唑凝胶或如权利要求5所述的依匹哌唑凝胶单位剂型在治疗疾病的方法中的用途，所述疾病选自重度抑郁障碍、精神分裂症和阿尔茨海默病引起的痴呆症相关躁动中的一种或多种。",
+      "location": "权利要求7",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "I02",
+      "category": "前后一致",
+      "severity": "中",
+      "description": "权利要求8 中“所述疾病选自重度抑郁”在在先引出链中未找到明确引出，需核对 antecedent basis",
+      "evidence": "一种在受试者中治疗疾病的方法，所述疾病选自重度抑郁障碍、精神分裂症和阿尔茨海默病引起的痴呆症相关躁动中的一种或多种，所述方法包括向所述受试者施用单位剂量的如权利要求1-4中任一项所述的依匹哌唑凝胶，所述单位剂量",
+      "location": "权利要求8",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "I02",
+      "category": "前后一致",
+      "severity": "中",
+      "description": "权利要求9 中“所述疾病选自重度抑郁”在在先引出链中未找到明确引出，需核对 antecedent basis",
+      "evidence": "一种在受试者中治疗疾病的方法，所述疾病选自重度抑郁障碍、精神分裂症和阿尔茨海默病引起的痴呆症相关躁动中的一种或多种，所述方法包括向所述受试者施用如权利要求5所述的依匹哌唑凝胶单位剂型。",
+      "location": "权利要求9",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "I02",
+      "category": "前后一致",
+      "severity": "中",
+      "description": "权利要求11 中“所述依匹哌唑凝胶单位”在在先引出链中未找到明确引出，需核对 antecedent basis",
+      "evidence": "权利要求8-10任一项所述的方法，其特征在于，单次施用所述单位剂量的依匹哌唑凝胶或单次施用所述依匹哌唑凝胶单位剂型，使得受试者的PK结果显示，血药浓度在7天内达到第一次峰值，第一次峰值的血药浓度范围为16-275 ng/mL、16-192 ng/mL、16-124 ng",
+      "location": "权利要求11",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "I02",
+      "category": "前后一致",
+      "severity": "中",
+      "description": "权利要求12 中“所述依匹哌唑凝胶单位”在在先引出链中未找到明确引出，需核对 antecedent basis",
+      "evidence": "权利要求8-11任一项所述的方法，其特征在于，单次施用所述单位剂量的依匹哌唑凝胶或单次施用所述依匹哌唑凝胶单位剂型，使得受试者的PK结果显示，血药浓度在给药7天后达到第二次峰值，第二次峰值的血药浓度范围为10-196 ng/mL、10-137 ng/mL、10-88 n",
+      "location": "权利要求12",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "I02",
+      "category": "前后一致",
+      "severity": "中",
+      "description": "权利要求13 中“所述依匹哌唑凝胶单位”在在先引出链中未找到明确引出，需核对 antecedent basis",
+      "evidence": "权利要求8-12任一项所述的方法，其特征在于，单次施用所述单位剂量的依匹哌唑凝胶或单次施用所述依匹哌唑凝胶单位剂型，使得依匹哌唑在受试者血浆中的半衰期t1/2为250h-2500h，可选地为500-2000h、800h-1600h、1000h-1400h或1200h\u0005。",
+      "location": "权利要求13",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "I02",
+      "category": "前后一致",
+      "severity": "中",
+      "description": "权利要求14 中“所述依匹哌唑凝胶单位”在在先引出链中未找到明确引出，需核对 antecedent basis",
+      "evidence": "权利要求8-13任一项所述的方法，其特征在于，单次施用所述单位剂量的依匹哌唑凝胶或单次施用所述依匹哌唑凝胶单位剂型，使得依匹哌唑在受试者血浆中的平均滞留时间MRT为700h-1220h、800h-1100h、829h-1087h、900h-1000h或约958h\u0005。",
+      "location": "权利要求14",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "I02",
+      "category": "前后一致",
+      "severity": "中",
+      "description": "权利要求15 中“所述依匹哌唑凝胶单位”在在先引出链中未找到明确引出，需核对 antecedent basis",
+      "evidence": "权利要求8-14任一项所述的方法，其特征在于，单次施用所述单位剂量的依匹哌唑凝胶或单次施用所述依匹哌唑凝胶单位剂型，使得24小时内血药浓度（给药第一天的暴露量AUC0-24h\u0005 【看起来，说明书中没有提供AUC0-24h的数据，需要考虑是否根据表7修改这些数值范围\u0005】）",
+      "location": "权利要求15",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "I02",
+      "category": "前后一致",
+      "severity": "中",
+      "description": "权利要求16 中“所述依匹哌唑凝胶单位”在在先引出链中未找到明确引出，需核对 antecedent basis",
+      "evidence": "权利要求8-15任一项所述的方法，其特征在于，单次施用所述单位剂量的依匹哌唑凝胶或单次施用所述依匹哌唑凝胶单位剂型， 可连续维持血药浓度水平在3ng/mL以上至少84天，或 可连续维持血药浓度水平在5ng/mL以上至少60天，或 可连续维持血药浓度水平在10ng/mL以",
+      "location": "权利要求16",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "I02",
+      "category": "前后一致",
+      "severity": "中",
+      "description": "权利要求17 中“所述依匹哌唑凝胶单位”在在先引出链中未找到明确引出，需核对 antecedent basis",
+      "evidence": "权利要求8-16任一项所述的方法，其特征在于，单次施用所述单位剂量的依匹哌唑凝胶或单次施用所述依匹哌唑凝胶单位剂型，使得受试者的PK结果显示，血药浓度曲线具有波峰和波谷，且波峰与波谷的比值为约1.0-1.5。",
+      "location": "权利要求17",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "E01",
+      "category": "附图",
+      "severity": "中",
+      "description": "说明书附图图号不连续：[1, 3, 4, 5, 6, 7]",
+      "evidence": "",
+      "location": "说明书附图",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "E01",
+      "category": "附图",
+      "severity": "高",
+      "description": "附图说明提及图2但说明书附图未包含",
+      "evidence": "",
+      "location": "附图说明",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "E01",
+      "category": "附图",
+      "severity": "高",
+      "description": "附图说明提及图8但说明书附图未包含",
+      "evidence": "",
+      "location": "附图说明",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "E01",
+      "category": "附图",
+      "severity": "高",
+      "description": "正文引用图2但说明书附图缺失",
+      "evidence": "",
+      "location": "正文",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "E01",
+      "category": "附图",
+      "severity": "高",
+      "description": "正文引用图21但说明书附图缺失",
+      "evidence": "",
+      "location": "正文",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "E01",
+      "category": "附图",
+      "severity": "中",
+      "description": "附图标记 5050 对应多个名称：处方一, 处方二, 处方十九",
+      "evidence": "",
+      "location": "说明书",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "E01",
+      "category": "附图",
+      "severity": "中",
+      "description": "附图标记 10 对应多个名称：变化, 实施例",
+      "evidence": "",
+      "location": "说明书",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "E01",
+      "category": "附图",
+      "severity": "中",
+      "description": "附图标记 14 对应多个名称：增加, 天数, 持续, 连续口服",
+      "evidence": "",
+      "location": "说明书",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "E01",
+      "category": "附图",
+      "severity": "中",
+      "description": "附图标记 30 对应多个名称：处方二十一给药组, 处方二十给药组, 处方六给药组, 处方十九给药组",
+      "evidence": "",
+      "location": "说明书",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "E01",
+      "category": "附图",
+      "severity": "中",
+      "description": "附图标记 50 对应多个名称：摩尔比约, 比例",
+      "evidence": "",
+      "location": "说明书",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "E01",
+      "category": "附图",
+      "severity": "中",
+      "description": "附图标记 21 对应多个名称：不变, 增加",
+      "evidence": "",
+      "location": "说明书",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "E01",
+      "category": "附图",
+      "severity": "中",
+      "description": "附图标记 12 对应多个名称：小时共采集, 本研究招募, 注射给药",
+      "evidence": "",
+      "location": "说明书",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "E02",
+      "category": "公式",
+      "severity": "低",
+      "description": "检测到数学表达式但未编号且未见变量定义段，需核对公式编号与符号定义",
+      "evidence": "d\t\t≥1 ng/mL 维持期(d)\t49\t70\t+21 d\t\tAUC0-t(d·ng/mL)\t423\t501\t+18%",
+      "location": "说明书",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "I01",
+      "category": "前后一致",
+      "severity": "低",
+      "description": "全称“质谱”与缩写“MS”同时出现但未见首次对应定义",
+      "evidence": "",
+      "location": "全文",
+      "source": "deterministic"
+    },
+    {
+      "ruleId": "I03",
+      "category": "前后一致",
+      "severity": "高",
+      "description": "权利要求中的参数值在说明书未找到对应记载：100 mg, 100mg, 10mg, 120mg, 12mg, 140mg, 15.3 mg, 15.3mg, 150mg, 16mg",
+      "evidence": "",
+      "location": "权利要求/说明书",
+      "source": "deterministic"
+    }
+  ],
+  "stats": {
+    "chars": 30102,
+    "claimCount": 17,
+    "issueCount": 40,
+    "highSeverity": 5,
+    "unitOccurrences": {
+      "15.3mg": 27,
+      "20mg": 16,
+      "16mg": 16,
+      "100mg": 13,
+      "50mg": 12,
+      "25mg": 12,
+      "30mg": 12,
+      "6mg": 9,
+      "60mg": 8,
+      "140mg": 8,
+      "150mg": 8,
+      "7.2mg": 8,
+      "0.2kg": 7,
+      "45 mg": 6,
+      "60 mg": 6,
+      "70 mg": 6,
+      "100 mg": 6,
+      "12mg": 5,
+      "0.5mg": 5,
+      "70mg": 4
+    }
+  }
+}

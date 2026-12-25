@@ -1,0 +1,251 @@
+source,target,domain,definition,synonyms
+power grid,电网,能源,由输配电线路与变电设施组成的电能输送分配网络,electric grid
+power system,电力系统,能源,由发电输电变电配电及用电环节组成的电能生产消费系统,electric power system
+smart grid,智能电网,能源,融合信息与通信技术实现双向互动与智能管理的现代电网,
+microgrid,微电网,能源,由分布式电源储能负荷构成并可独立运行的小型电力系统,micro-grid
+substation,变电站,能源,实现电压变换电能分配与潮流控制的电力枢纽设施,
+switchgear,开关设备,能源,用于接通断开及保护电路的成套电气装置,
+busbar,母线,能源,变电站内用于汇集分配与传送电能的金属导体,bus bar
+reactive power,无功功率,能源,交流电路中用于建立磁场并进行能量交换而不做功的功率,
+active power,有功功率,能源,交流电路中实际转换为其他形式能量并做功的功率,real power
+power factor,功率因数,能源,交流电路中有功功率与视在功率的比值,
+peak load,尖峰负荷,能源,电力系统在一天或一段时期内出现的最大负荷,peak demand
+black start,黑启动,能源,电力系统大面积停电后不依赖外部电源自行恢复供电的过程,
+boiler,锅炉,能源,利用燃料燃烧或余热将水加热为蒸汽的热能设备,
+steam turbine,汽轮机,能源,以蒸汽为工质将热能转换为旋转机械功的原动机,
+gas turbine,燃气轮机,能源,以高温燃气为工质推动叶轮旋转作功的热力发动机,combustion turbine
+condenser,凝汽器,能源,将汽轮机排汽凝结为水并维持真空的热交换设备,surface condenser
+combined cycle,联合循环,能源,燃气轮机与蒸汽轮机循环组合以提高效率的发电方式,combined cycle power plant
+cogeneration,热电联产,能源,在同一过程中同时生产电能与可利用热能的能源利用方式,CHP
+hydroelectric power,水力发电,能源,利用水流的势能与动能驱动水轮发电机发电的技术,hydropower
+water turbine,水轮机,能源,将水能转换为旋转机械功并驱动发电机的水力原动机,hydraulic turbine
+pumped storage,抽水蓄能,能源,用电低谷抽水储能高峰放水发电的储能发电方式,pumped hydro storage
+nuclear reactor,核反应堆,能源,维持可控链式裂变反应并释放核能的装置,reactor
+pressurized water reactor,压水堆,能源,以加压轻水作慢化剂与冷却剂的核反应堆,PWR
+nuclear fuel,核燃料,能源,能在反应堆中维持链式反应并释放能量的可裂变物质,
+control rod,控制棒,能源,由中子吸收材料制成用于调节反应性与停堆的部件,
+solar photovoltaic,太阳能光伏,能源,利用光生伏特效应将太阳辐射直接转换为电能的技术,PV
+photovoltaic cell,光伏电池,能源,基于半导体PN结将光能直接转换为电能的器件,solar cell
+solar thermal power,太阳能热发电,能源,聚焦太阳辐射加热工质再驱动热力循环发电的技术,CSP
+wind turbine,风力发电机,能源,将风能转换为机械能再驱动发电机的装置,wind generator
+wind farm,风电场,能源,由多台风力发电机组成并集中并网的发电设施,wind park
+offshore wind power,海上风电,能源,在海洋环境中建设并利用海上风能资源发电的技术,offshore wind
+capacity factor,容量因子,能源,发电设备实际发电量与额定满发电量的比值,
+hydrogen energy,氢能,能源,以氢为能源载体通过燃烧或电化学反应释放能量的二次能源,
+fuel cell,燃料电池,能源,将燃料与氧化剂的化学能直接转换为电能的电化学装置,
+electrolysis,电解,能源,利用直流电使电解质发生氧化还原反应以制备物质的过程,water electrolysis
+green hydrogen,绿氢,能源,利用可再生能源电力电解水制取的低碳氢气,
+biomass energy,生物质能,能源,蕴藏在生物质中并可转化为燃料或电力热力的能源,bioenergy
+biogas,沼气,能源,有机废弃物经厌氧发酵产生的以甲烷为主的可燃气体,
+geothermal energy,地热能,能源,蕴藏于地球内部可被开发利用的热能资源,geothermal power
+maximum power point tracking,最大功率点跟踪,能源,使光伏阵列始终工作在最大功率输出点的控制技术,MPPT
+energy storage,储能,能源,将能量以某种形式储存并在需要时释放的技术,
+lithium-ion battery,锂离子电池,能源,依靠锂离子在正负极间嵌入脱嵌实现充放电的二次电池,LIB
+lead-acid battery,铅酸电池,能源,以铅及其氧化物为电极硫酸为电解液的可充电电池,lead acid battery
+solid-state battery,固态电池,能源,采用固态电解质替代液态电解质的电池,all-solid-state battery
+flow battery,液流电池,能源,正负极电解液分储于外部罐体并通过电堆反应储能的电池,redox flow battery
+sodium-ion battery,钠离子电池,能源,依靠钠离子在正负极间迁移实现充放电的二次电池,Na-ion battery
+cathode material,正极材料,能源,电池中发生还原反应并决定电压与容量的电极活性物质,
+anode material,负极材料,能源,电池放电时发生氧化反应并释放电子的电极活性物质,
+electrolyte,电解质,能源,在电池中传导离子并隔绝电子的导电介质,
+separator,隔膜,能源,置于电池正负极之间防止短路并允许离子通过的多孔膜,battery separator
+state of charge,荷电状态,能源,电池当前剩余可用电量与其额定容量的比值,SOC
+cycle life,循环寿命,能源,电池容量衰减到规定值之前所能经历的充放电次数,
+energy density,能量密度,能源,单位质量或单位体积储能器件所能储存的能量,
+supercapacitor,超级电容器,能源,基于双电层或赝电容原理储能的大功率密度储能器件,ultracapacitor
+flywheel energy storage,飞轮储能,能源,以高速旋转飞轮储存动能并实现电能与机械能转换的储能方式,
+battery management system,电池管理系统,能源,监测电池状态并实现均衡保护与热管理的电子系统,BMS
+petroleum,石油,能源,由古代有机物演化形成的主要含烃类的可燃矿产,oil
+natural gas,天然气,能源,以甲烷为主要成分的可燃气体矿产资源,
+crude oil,原油,能源,从地下油藏采出且未经炼制加工的石油,
+oil reservoir,油藏,能源,地下具有统一压力系统的油气聚集单元,petroleum reservoir
+drilling,钻井,能源,用钻具破碎岩石形成井筒以勘探开发油气的工程,
+hydraulic fracturing,水力压裂,能源,向地层高压注入流体压开裂缝以提高油气产量的技术,fracking
+enhanced oil recovery,提高采收率,能源,采用注水注气或化学剂等提高原油采收程度的技术,EOR
+liquefied natural gas,液化天然气,能源,天然气经净化深冷液化后便于储运的液态产品,LNG
+refining,炼油,能源,将原油经蒸馏裂化等过程加工为油品与化工原料的产业,petroleum refining
+shale gas,页岩气,能源,赋存于页岩层中需经压裂开采的非常规天然气,
+thermodynamic cycle,热力循环,能源,工质经历一系列状态变化回到初态并对外做功的过程,
+Rankine cycle,朗肯循环,能源,以水蒸气为工质的蒸汽动力装置基本热力循环,
+Carnot cycle,卡诺循环,能源,由两个等温与两个绝热过程组成的理想可逆热力循环,
+Brayton cycle,布雷顿循环,能源,燃气轮机装置所依据的定压加热理想热力循环,gas turbine cycle
+thermal efficiency,热效率,能源,热力设备输出有效能量与输入热量之比,
+entropy,熵,能源,表征系统无序程度与能量不可用程度的状态参数,
+enthalpy,焓,能源,热力学中表示工质内能与推动功之和的状态参数,
+heat rate,热耗率,能源,发电设备每发单位电能所消耗的热量,
+transmission line,输电线路,能源,将电能从发电厂或变电站远距离输送的架空线路或电缆,power transmission line
+high voltage direct current,高压直流输电,能源,以高电压直流方式输送电能的输电技术,HVDC
+distribution network,配电网,能源,直接向用户分配电能的中低压电力网络,distribution grid
+insulator,绝缘子,能源,用于支撑导线并实现带电体对地绝缘的器件,
+overhead line,架空线路,能源,将导线架设于杆塔之上的输电配电线路,overhead power line
+cable,电缆,能源,由导体绝缘层与护套构成的电能传输线,power cable
+line loss,线损,能源,电能在输配电线路传输过程中产生的损耗,line losses
+extra high voltage,超高压,能源,交流330千伏及以上或直流相应等级的电压等级,EHV
+energy efficiency,能源效率,能源,产出有用能量与投入能源量的比值,
+waste heat recovery,余热回收,能源,回收生产过程中排放的余热并加以利用的节能技术,waste heat utilization
+energy audit,能源审计,能源,对用能单位能源利用状况进行检查与评价的活动,
+demand side management,需求侧管理,能源,通过技术与经济手段引导用户优化用电方式的管理措施,DSM
+energy conservation,节能,能源,通过技术与管理措施减少能源消耗的活动,energy saving
+building energy efficiency,建筑节能,能源,在建筑设计建造与运行中降低能耗的综合性技术措施,
+life cycle assessment,生命周期评价,能源,评价产品从原料获取到废弃全过程环境影响的方法,LCA
+energy intensity,能源强度,能源,单位国内生产总值所对应的能源消耗量,
+carbon emission,碳排放,能源,人类活动向大气中释放二氧化碳等温室气体的过程,CO2 emission
+carbon peak,碳达峰,能源,二氧化碳排放量达到历史最高值后转入下降的阶段,carbon emissions peak
+carbon neutrality,碳中和,能源,通过减排与吸收抵消使净碳排放为零的状态,carbon neutral
+carbon trading,碳交易,能源,将碳排放权作为商品在市场上买卖的机制,carbon market
+carbon capture and storage,碳捕集与封存,能源,捕集工业排放的二氧化碳并运输至地下封存的技术,CCS
+carbon footprint,碳足迹,能源,产品或个人活动在全生命周期中直接或间接产生的碳排放总量,
+emission factor,排放因子,能源,单位活动水平数据所对应的温室气体排放量系数,
+energy policy,能源政策,能源,政府为保障能源安全促进可持续发展而制定的方针措施,
+feed-in tariff,上网电价,能源,政府规定的发电企业向电网售电的结算价格机制,FIT
+carbon tax,碳税,能源,按化石燃料含碳量或碳排放量征收的税种,
+advanced metering infrastructure,高级量测体系,能源,由智能电表、通信网络与数据管理系统组成，实现用电信息自动采集与双向互动。,AMI
+smart meter,智能电表,能源,具备双向通信与分时计量功能的数字化电能表，是需求侧数据的主要采集终端。,
+phasor measurement unit,相量测量单元,能源,基于同步时钟高速测量电压电流相量的装置，为广域动态监测提供数据。,PMU
+wide area measurement system,广域测量系统,能源,利用同步相量数据对跨区电网动态过程实施实时监测与分析的系统。,WAMS
+supervisory control and data acquisition,数据采集与监视控制系统,能源,对电网设备进行远程数据采集、监视与控制的自动化系统。,SCADA
+distribution automation,配电自动化,能源,利用通信与控制技术实现配电网故障定位、隔离与供电恢复的技术体系。,DA
+feeder automation,馈线自动化,能源,通过开关设备联动实现配电网馈线故障快速隔离与负荷转供的技术。,
+distributed energy resource,分布式能源资源,能源,分散接入配电网的小规模发电、储能与可调节负荷资源的统称。,DER
+distributed generation,分布式发电,能源,在用户侧或靠近负荷处建设的小容量发电方式，所发电力可就地消纳。,DG
+home energy management system,家庭能源管理系统,能源,对家庭用电设备、屋顶光伏与储能进行监测和优化控制的系统。,HEMS
+virtual power plant,虚拟电厂,能源,通过信息通信技术聚合分布式电源、储能与可调负荷并参与电网调度的实体。,VPP
+load aggregator,负荷聚合商,能源,汇集众多中小用户的可调节负荷并统一参与电力市场与电网调度的中介机构。,
+demand response,需求响应,能源,电力用户根据价格或激励信号主动调整用电行为以保障电网平衡的机制。,DR
+peak shaving,削峰,能源,通过调度、储能或负荷控制手段降低电网高峰时段负荷的技术措施。,
+valley filling,填谷,能源,引导用户在低谷时段增加用电以改善负荷曲线形态的措施。,
+load shifting,负荷转移,能源,将用电需求从高峰时段转移至低谷时段的需求侧管理手段。,
+interruptible load,可中断负荷,能源,用户在电网需要时按协议接受停电并获得相应补偿的负荷类型。,
+time-of-use pricing,分时电价,能源,按不同时段制定不同电价以引导用户调整用电时间的定价机制。,TOU pricing
+real-time pricing,实时电价,能源,电价随电力批发市场供需状况实时变动的动态定价机制。,RTP
+critical peak pricing,尖峰电价,能源,在电网极端高峰时段实施大幅加价以削减尖峰负荷的电价机制。,CPP
+direct load control,直接负荷控制,能源,电网企业在紧急情况下远程直接控制用户特定用电设备的调节方式。,DLC
+ancillary service,辅助服务,能源,保障电网安全稳定运行所需的调频、备用与无功支撑等服务。,
+frequency regulation,调频,能源,通过调整发电或负荷出力维持电网频率在额定值附近的控制过程。,
+spinning reserve,旋转备用,能源,已并网运行机组预留的可快速调用以应对功率缺额的备用容量。,
+capacity market,容量市场,能源,为发电容量充裕性付费、保障系统长期供电能力的市场机制。,
+vehicle-to-grid,车网互动,能源,电动汽车通过充放电设施与电网双向交换能量的技术模式。,V2G
+vehicle-to-home,车辆到户供电,能源,利用电动汽车动力电池为家庭负荷反向供电的技术。,V2H
+islanding,孤岛效应,能源,电网停电时分布式电源继续向局部线路供电形成非计划供电孤岛的现象。,
+anti-islanding protection,防孤岛保护,能源,检测电网失压并迅速切断分布式电源以保障检修安全的保护措施。,
+power quality,电能质量,能源,衡量电压、频率与波形偏离理想状态程度的供电品质指标总称。,
+harmonic distortion,谐波畸变,能源,非线性负载使电压电流波形偏离正弦而产生谐波分量的现象。,
+voltage sag,电压暂降,能源,电压有效值短时下降至额定值一定比例的电能质量扰动。,voltage dip
+static synchronous compensator,静止同步补偿器,能源,基于电力电子器件快速调节无功功率以稳定电网电压的装置。,STATCOM
+flexible AC transmission system,柔性交流输电系统,能源,利用电力电子设备提升交流输电线路可控性与输送能力的技术总称。,FACTS
+unified power flow controller,统一潮流控制器,能源,可同时控制线路电压、阻抗与相角的综合型柔性交流输电装置。,UPFC
+virtual synchronous generator,虚拟同步发电机,能源,使逆变电源模拟同步发电机惯性与阻尼特性的控制技术。,VSG
+grid-forming inverter,构网型变流器,能源,能自主建立电压与频率参考、主动支撑电网稳定运行的并网变流器。,grid-forming converter
+grid-following inverter,跟网型变流器,能源,依靠锁相环跟随电网电压相位进行并网运行的变流器。,grid-following converter
+proton exchange membrane fuel cell,质子交换膜燃料电池,能源,以质子交换膜为电解质、工作温度较低的车用主流燃料电池。,PEMFC
+solid oxide fuel cell,固体氧化物燃料电池,能源,采用陶瓷电解质、高温运行且燃料适应性强的燃料电池。,SOFC
+alkaline fuel cell,碱性燃料电池,能源,以氢氧化钾溶液为电解质、早期用于航天电源的燃料电池。,AFC
+molten carbonate fuel cell,熔融碳酸盐燃料电池,能源,以熔融碳酸盐为电解质、可直接利用天然气的中高温燃料电池。,MCFC
+phosphoric acid fuel cell,磷酸燃料电池,能源,以磷酸为电解质、技术成熟度较高的中温燃料电池。,PAFC
+direct methanol fuel cell,直接甲醇燃料电池,能源,直接使用甲醇溶液作燃料而无需重整装置的小型燃料电池。,DMFC
+fuel cell electric vehicle,燃料电池电动汽车,能源,以车载燃料电池发电驱动电机行驶的新能源汽车。,FCEV
+proton exchange membrane electrolyzer,质子交换膜电解槽,能源,采用质子交换膜、响应快且适配波动性电源的电解水制氢设备。,PEM electrolyzer
+alkaline electrolyzer,碱性电解槽,能源,以碱性溶液为电解质、技术成熟且成本较低的电解水制氢设备。,
+solid oxide electrolysis cell,固体氧化物电解池,能源,在高温下电解水蒸气制氢、理论效率较高的电解装置。,SOEC
+blue hydrogen,蓝氢,能源,由化石燃料制取并配套碳捕集封存设施生产的氢气。,
+grey hydrogen,灰氢,能源,由化石燃料制取且未配套碳减排措施生产的氢气。,gray hydrogen
+turquoise hydrogen,青氢,能源,通过甲烷热解制氢并副产固体碳的制氢路线所产氢气。,
+liquid hydrogen,液氢,能源,将氢气冷却至极低温液化后储存运输的高密度氢形态。,
+compressed hydrogen storage,高压气态储氢,能源,将氢气压缩至高压容器中储存的常用车载储氢方式。,
+metal hydride hydrogen storage,金属氢化物储氢,能源,利用金属合金与氢的可逆反应实现固态安全储氢的技术。,
+hydrogen refueling station,加氢站,能源,为燃料电池汽车加注高压氢气的基础设施。,HRS
+hydrogen embrittlement,氢脆,能源,氢原子渗入金属材料内部导致其塑性与韧性下降而脆化的现象。,
+hydrogen pipeline,输氢管道,能源,用于长距离输送气态氢气的专用管道设施。,
+carbon capture utilization and storage,碳捕集利用与封存,能源,捕集二氧化碳并加以资源化利用或注入地层封存的技术组合。,CCUS
+post-combustion capture,燃烧后捕集,能源,从燃烧后烟气中分离捕集二氧化碳的技术路线。,
+pre-combustion capture,燃烧前捕集,能源,在燃料燃烧前将其转化并分离出高浓度二氧化碳的捕集路线。,
+oxy-fuel combustion,富氧燃烧,能源,用纯氧替代空气助燃以获得高浓度二氧化碳烟气的燃烧技术。,
+chemical looping combustion,化学链燃烧,能源,借助载氧体传递氧实现燃料燃烧并内分离二氧化碳的技术。,CLC
+amine scrubbing,胺法吸收脱碳,能源,利用胺类溶液化学吸收烟气中二氧化碳的成熟捕集工艺。,
+calcium looping,钙循环捕集,能源,利用氧化钙碳酸化与煅烧可逆循环捕集二氧化碳的技术。,
+direct air capture,直接空气碳捕集,能源,从环境空气中直接分离捕集低浓度二氧化碳的负排放技术。,DAC
+carbon mineralization,碳矿化,能源,二氧化碳与含钙镁矿物反应生成稳定碳酸盐以实现永久固存的过程。,
+geological storage of carbon dioxide,二氧化碳地质封存,能源,将二氧化碳注入深部咸水层等地质构造中长期隔离的技术。,
+supercritical carbon dioxide,超临界二氧化碳,能源,温度与压力超过临界点、兼具气体扩散性与液体密度的二氧化碳状态。,
+integrated energy system,综合能源系统,能源,统筹电、热、冷、气等多种能源生产转换与消费的区域能源系统。,IES
+multi-energy complementarity,多能互补,能源,发挥不同能源品种时空互补特性以提高系统整体效率的运行模式。,
+energy hub,能源枢纽,能源,对多种能源输入输出进行转换、存储与分配的系统集成单元。,
+combined cooling heating and power,冷热电三联供,能源,在一次能源发电的同时回收利用余热供冷供热的梯级利用系统。,CCHP
+district heating,区域供热,能源,由集中热源通过管网向区域内建筑统一供应热能的供热方式。,
+district cooling,区域供冷,能源,由集中冷站通过管网向建筑群统一供应冷量的供冷方式。,
+power-to-gas,电转气,能源,利用电力电解制氢并进一步合成甲烷等可储存气体的技术。,P2G
+power-to-heat,电转热,能源,利用电热转换设备将电力转化为热能进行消纳与储存的技术。,
+sector coupling,部门耦合,能源,通过能源转换技术实现电力、供热与交通等部门互联互通的模式。,
+cascade utilization of energy,能量梯级利用,能源,按能量品位高低逐级利用以提高能源综合利用率的方式。,
+perovskite solar cell,钙钛矿太阳能电池,能源,以钙钛矿结构材料为吸光层的新型高效薄膜太阳能电池。,PSC
+heterojunction solar cell,异质结太阳能电池,能源,在晶硅表面沉积非晶硅薄膜形成异质结的高效太阳电池。,HJT cell
+passivated emitter and rear cell,钝化发射极及背面电池,能源,背面采用介质膜钝化以提升光电转换效率的主流晶硅电池。,PERC cell
+tunnel oxide passivated contact,隧穿氧化层钝化接触,能源,利用超薄氧化层与掺杂多晶硅层实现背面高效钝化的电池技术。,TOPCon
+building-integrated photovoltaics,光伏建筑一体化,能源,将光伏组件作为建筑材料直接集成于建筑外围护结构的技术。,BIPV
+floating photovoltaic,漂浮式光伏,能源,将光伏系统布置于水库、湖泊等水面上的发电形式。,FPV
+agrivoltaics,农光互补,能源,在同一块土地上兼顾农作物种植与光伏发电的复合利用模式。,
+bifacial module,双面光伏组件,能源,正面与背面均可吸收光线发电的光伏组件。,
+levelized cost of energy,平准化度电成本,能源,将项目全生命周期成本折算为单位发电量的平均成本指标。,LCOE
+renewable portfolio standard,可再生能源配额制,能源,强制要求电力供应商一定比例电量来自可再生能源的制度。,RPS
+green electricity certificate,绿色电力证书,能源,证明电量来自可再生能源并可交易的环境权益凭证。,GEC
+power purchase agreement,购电协议,能源,发电方与购电方约定电量与价格的长期电力买卖合同。,PPA
+net metering,净计量,能源,分布式电源用户按净用电量结算、富余电量可抵扣电费的计量方式。,
+duck curve,鸭子曲线,能源,高比例光伏接入后电网净负荷曲线呈现鸭腹形态的现象。,
+ramp rate,爬坡速率,能源,发电设备单位时间内可上调或下调出力的速率指标。,
+synthetic inertia,虚拟惯量,能源,通过控制策略使电力电子电源模拟同步机惯量响应的技术。,virtual inertia
+coal power flexibility retrofit,煤电灵活性改造,能源,提升煤电机组调峰幅度与爬坡能力以适应新能源消纳的技术改造。,
+energy internet,能源互联网,能源,融合信息通信与能源技术、实现能源双向流动与共享配置的网络形态。,
+source-grid-load-storage integration,源网荷储一体化,能源,统筹电源、电网、负荷与储能协同规划运行的系统发展模式。,
+shared energy storage,共享储能,能源,储能设施以容量租赁方式服务多个新能源项目的商业模式。,
+thermal energy storage,储热,能源,利用显热、潜热或热化学方式储存热能并在需要时释放的技术。,TES
+compressed air energy storage,压缩空气储能,能源,用电低谷时压缩空气存于洞穴、高峰时释放发电的大规模储能技术。,CAES
+long-duration energy storage,长时储能,能源,可持续放电数小时至数周以支撑高比例可再生能源电网的储能技术,LDES
+small modular reactor,小型模块化反应堆,能源,功率较小且可工厂预制模块化建造的新一代核反应堆,SMR
+power spot market,电力现货市场,能源,以日前日内实时竞价形成分时电价的电力交易市场,
+day-ahead market,日前市场,能源,运行日前一天组织发电与用电申报并出清的交易市场,
+intraday market,日内市场,能源,日内时段根据最新预测调整发电计划的交易市场,
+real-time balancing market,实时平衡市场,能源,实际运行时刻平衡电力供需偏差的市场机制,实时市场
+ancillary services market,辅助服务市场,能源,交易调频备用无功支撑等电网辅助服务的市场,
+green power trading,绿电交易,能源,将可再生能源电量与环境属性捆绑交易的市场机制,
+contract for difference,差价合约,能源,按约定执行价与市场价差结算以稳定收益的合约机制,CfD
+flexibility market,灵活性市场,能源,交易需求侧与分布式资源灵活调节能力的市场,
+demand-side flexibility,需求侧灵活性,能源,用户侧根据价格或激励信号调整用电行为的能力,
+prosumer,产消者,能源,既消费又生产能源并可向电网售电的主体,
+gravity energy storage,重力储能,能源,通过升降重物实现电能与重力势能转换的储能技术,
+liquid air energy storage,液态空气储能,能源,将空气液化储存再气化膨胀发电的储能技术,LAES
+molten salt thermal storage,熔盐储热,能源,利用熔融盐介质储存高温热能的光热发电配套技术,
+hydrogen energy storage,氢储能,能源,通过电解制氢储存电能并在需要时发电的储能方式,
+iron-air battery,铁空气电池,能源,以铁氧化还原与空气中氧反应储能的低成本长时电池,
+zinc-air battery,锌空气电池,能源,以锌为负极空气为正极活性物质的金属空气电池,
+lithium metal battery,锂金属电池,能源,以金属锂为负极的高能量密度下一代电池,
+sodium-sulfur battery,钠硫电池,能源,以钠和硫为电极活性物质的高温二次电池,
+vanadium redox flow battery,全钒液流电池,能源,利用钒离子价态变化储能与释能的液流电池,
+solid-state electrolyte,固态电解质,能源,取代液态电解液以提升安全性与能量密度的固态离子导体,
+cell-to-pack,无模组电池成组技术,能源,省略模组环节将电芯直接集成为电池包的技术,CTP
+battery swapping,换电模式,能源,通过直接更换电池包实现电动车快速补能的模式,
+second-life battery,梯次利用电池,能源,车用退役后降级用于储能等场景的再利用电池,
+battery passport,电池护照,能源,记录电池全生命周期碳足迹与材料来源的数字档案,
+energy digitalization,能源数字化,能源,利用数字技术重构能源生产传输消费全过程的转型,
+power grid digital twin,电网数字孪生,能源,物理电网在数字空间的实时镜像与仿真模型,
+energy blockchain,能源区块链,能源,应用于点对点电力交易与绿证溯源的分布式账本技术,
+smart charging,智能充电,能源,根据电网状态与电价优化电动车充电过程的技术,
+green ammonia,绿氨,能源,以绿氢与氮气合成的零碳燃料及氢能载体,
+power-to-x,电转多元技术,能源,将电力转化为氢氨醇甲烷等燃料或化学原料的技术总称,PtX
+electrofuel,电子燃料,能源,以绿氢和捕集二氧化碳合成的液态碳中性燃料,e-fuel
+sustainable aviation fuel,可持续航空燃料,能源,由生物质或合成路线生产的低碳航空替代燃料,SAF
+green methanol,绿色甲醇,能源,以绿氢与二氧化碳合成的低碳甲醇燃料,
+fourth-generation nuclear reactor,第四代核反应堆,能源,具备固有安全性与可持续性的先进核能系统总称,四代堆
+nuclear fusion,核聚变,能源,轻原子核聚合成重核并释放巨大能量的反应过程,
+magnetic confinement fusion,磁约束聚变,能源,利用强磁场约束高温等离子体以实现持续聚变反应的技术路线,MCF
+inertial confinement fusion,惯性约束聚变,能源,以高功率激光压缩靶丸引发聚变反应的技术路线,ICF
+fusion energy gain factor,聚变能量增益因子,能源,聚变输出能量与加热输入能量之比,Q值
+floating offshore wind,漂浮式海上风电,能源,风机安装于浮式基础以开发深远海风资源的技术,
+perovskite-silicon tandem solar cell,钙钛矿晶硅叠层电池,能源,钙钛矿与晶硅叠加提升光电转换效率的太阳电池,叠层电池
+ultra high voltage direct current,特高压直流输电,能源,电压等级八百千伏及以上的大容量直流输电技术,UHVDC
+charging infrastructure,充电基础设施,能源,支撑电动汽车规模化发展的充电桩与配套网络设施,
+wireless power transfer,无线电能传输,能源,通过电磁场非接触传输电能的技术,WPT
+energy transition,能源转型,能源,能源系统由化石能源主导转向低碳清洁能源主导的过程,
+energy poverty,能源贫困,能源,无法获得充足可负担现代能源服务的状态,
+energy trilemma,能源三难困境,能源,能源安全公平与环境可持续三者难以兼顾的权衡困境,
+methane abatement,甲烷减排,能源,减少油气煤炭与废弃物领域甲烷泄漏排放的行动,
+hydrogen blending,天然气掺氢,能源,在现有天然气管网中掺混氢气输送利用的技术,

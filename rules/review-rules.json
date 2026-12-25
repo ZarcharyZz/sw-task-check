@@ -1,0 +1,1006 @@
+{
+  "version": "0.5.0",
+  "updated": "2026-12-19",
+  "tiers": {
+    "L1": "确定性脚本 + 所有本地模型（含 9B）：形式表达、章节缺件、编号连续、禁用词、摘要/字数、附图与公式清单、术语与标记前后一致",
+    "L2": "14B 及以上：权利要求引用与 '所述' 引出、说明书支持与充分公开、清楚完整、因果对应、领域基础项",
+    "L3": "27B 主审 + 14B 独立复核（准确优先，可牺牲速度）：必要技术特征、单一性、领域特化、跨法域差异、显而易见/新颖性初筛"
+  },
+  "sources": [
+    {
+      "id": "CNIPA-2023",
+      "title": "专利审查指南（2023，局令第78号，2024-01-20施行）",
+      "url": "https://www.cnipa.gov.cn/art/2023/12/21/art_99_189202.html",
+      "local": "rules/corpus/cnipa_guide_2023.pdf",
+      "scope": "中国：初步审查、实质审查、计算机程序/化学/中药领域、PCT国家阶段"
+    },
+    {
+      "id": "USPTO-MPEP",
+      "title": "USPTO MPEP（R-01.2024）",
+      "url": "https://uspto.gov/web/offices/pac/mpep/mpep-0010-title-page.html",
+      "scope": "US：112/101/102/103"
+    },
+    {
+      "id": "USPTO-2175",
+      "title": "MPEP §2175 112(b) 驳回格式段落（已本地化 uspto_2175.html）",
+      "url": "https://uspto.gov/web/offices/pac/mpep/s2175.html",
+      "scope": "US：不明确、必要特征缺失、omnibus claim、商标限定"
+    },
+    {
+      "id": "EPO-ART84",
+      "title": "EPC Art.84 权利要求清楚、简明、以说明书为依据；Rule 43；F-IV 4.5.1/4.7.2",
+      "url": "https://epo.org/en/legal/guidelines-epc/2023/f_iv_4_5_1.html",
+      "scope": "EP 清楚/支持/必要特征；官网 403，要点经网页核对"
+    },
+    {
+      "id": "WIPO-PCT-A6",
+      "title": "PCT Article 6 The Claims（已本地化 wipo_pct_a6.html）",
+      "url": "https://wipo.int/pct/en/texts/articles/a6.html",
+      "scope": "PCT：清楚、简明、说明书支持"
+    },
+    {
+      "id": "WIPO-PCT-R33",
+      "title": "PCT Rule 33 Relevant Prior Art",
+      "url": "https://wipo.int/pct/en/texts/rules/r33.html",
+      "scope": "PCT：现有技术范围与检索基础"
+    },
+    {
+      "id": "WIPO-PEARL",
+      "title": "WIPO Pearl 多语言专利术语库（需免费 API key）",
+      "url": "https://www.wipo.int/en/web/wipo-pearl",
+      "scope": "翻译术语权威来源"
+    },
+    {
+      "id": "PATSNAP-BENCH",
+      "title": "PatSnap Patent Bench（CC BY-NC 4.0；881 条翻译评测对）",
+      "url": "https://github.com/patsnap/patent-bench",
+      "scope": "评测语料，非训练语料"
+    },
+    {
+      "id": "PATENT-DRAFTING-SKILLS",
+      "title": "Xuzhen-Li/patent-drafting-skills（MIT，含一致性校验脚本）",
+      "url": "https://github.com/Xuzhen-Li/patent-drafting-skills",
+      "scope": "CN/US/PCT 撰写规则与一致性门禁对照"
+    },
+    {
+      "id": "PAPER2PATENT",
+      "title": "snipp-zha/Paper-to-patent-Skill（公式/附图清单校验）",
+      "url": "https://github.com/snipp-zha/Paper-to-patent-Skill",
+      "scope": "公式编号变量定义、附图清单校验参考"
+    },
+    {
+      "id": "CNIPA-84",
+      "title": "《专利审查指南》修改决定（局令第84号，2026-01-01施行）",
+      "url": "https://www.cnipa.gov.cn/art/2025/11/13/art_74_202560.html",
+      "scope": "CN：发明人实名、分案优先权声明、贡献特征入权项、AI/大数据伦理、比特流专门规定"
+    },
+    {
+      "id": "USPTO-MEMO-101-2025",
+      "title": "USPTO §101 适格性审查备忘录（2025-08-04，Charles Kim）",
+      "url": "https://www.uspto.gov/sites/default/files/documents/memo-101-20250804.pdf",
+      "scope": "US：Step 2A 思维过程分组限缩、AI/软件适格性"
+    },
+    {
+      "id": "USER-RULE-XLSX",
+      "title": "多国多领域专利申请初稿审核规则库（CN/US/EP，维护人 Zach）",
+      "url": "local:Downloads/多国多领域专利申请初稿审核规则库_CN_US_EP.xlsx",
+      "scope": "CN23/US18/EP14 共55条；含 P0 致命红线21条与 SEP 专栏"
+    },
+    {
+      "id": "USER-CASE-DOCX",
+      "title": "多国多领域专利撰写实战案例集（含SEP专栏，汇编 Zach）",
+      "url": "local:Downloads/多国多领域专利撰写实战案例集_CN_US_EP_含SEP专栏.docx",
+      "scope": "CN/US/EP 实战案例 + SEP 专栏，共40+判例/决定"
+    },
+    {
+      "id": "GEMINI-CNIPA-REVIEW",
+      "title": "Gemini 审核报告《GZHA202500730 依匹哌唑凝胶_CNIPA申请初稿审核报告》(审核人 Zach, 2026-12-18)",
+      "scope": "CN：P0/P1/P2/P3 交叉核验；数据矛盾、批注披露现有技术、术语/数值自洽",
+      "verification": "cross_checked_against_source_text",
+      "notes": "2026-12-19 逐条与 GZHA 原文及 v0.4 规则库核验；高价值成立点吸收，过度断言点不采纳"
+    }
+  ],
+  "commonRules": [
+    {
+      "id": "C01",
+      "tier": "L1",
+      "text": "主体信息：申请人、发明人、代理人、案件编号在所有文件中一致；不一致须列为问题并指明文件与位置。"
+    },
+    {
+      "id": "C02",
+      "tier": "L1",
+      "text": "期限：核对官方期限、答复/缴费/补正期限与提醒记录；已逾期或临近须标高风险。"
+    },
+    {
+      "id": "C03",
+      "tier": "L1",
+      "text": "缺件：按文件清单核对申请文件、附图、委托书、优先权证明、译文、签章；缺件须列出具体名称。"
+    },
+    {
+      "id": "C04",
+      "tier": "L1",
+      "text": "格式：签字盖章、日期、页码、份数、文档格式符合官方要求。"
+    },
+    {
+      "id": "C05",
+      "tier": "L1",
+      "text": "翻译：原文与译文逐项对应；术语、数值、单位、序号、否定词不得错漏；不得凭空补充未出现内容。"
+    },
+    {
+      "id": "C06",
+      "tier": "L1",
+      "text": "证据约束：只依据所给文本判断；无法判断时输出“无法判断”并说明缺失信息，禁止编造事实、法条、文献。"
+    },
+    {
+      "id": "C07",
+      "tier": "L2",
+      "text": "权利要求：独立权利要求包含解决技术问题必要技术特征（CNIPA 二部二章 3.1.2）；从属权利要求引用关系正确，不得前向引用、自引用，多项从属不得引用多项从属。"
+    },
+    {
+      "id": "C08",
+      "tier": "L2",
+      "text": "支持与公开：权利要求每个技术特征在说明书中有明确记载或可直接毫无疑义确定；说明书清楚、完整，以本领域技术人员能够实现为准（专利法第26条第3/4款，CNIPA 二部二章 2.1/3.2.1）。"
+    },
+    {
+      "id": "C09",
+      "tier": "L3",
+      "text": "单一性：一件申请一项发明；并列技术方案需属于一个总的发明构思并含相同或对应特定技术特征（专利法第31条）。"
+    },
+    {
+      "id": "C10",
+      "tier": "L3",
+      "text": "新颖性/创造性风险：仅基于文本可见的对比文件与日期做初筛；没有对比文件时明确标注“需检索确认”，不得下授权结论。"
+    },
+    {
+      "id": "F01",
+      "tier": "L1",
+      "text": "形式表达-章节结构：说明书应含技术领域、背景技术、发明内容、附图说明（有附图时）、具体实施方式五部分；有附图说明必须有附图，有附图必须有附图说明（CNIPA 一部一章 4.2）。说明书文字部分不得有插图，但可有化学式、数学式或表格。"
+    },
+    {
+      "id": "F02",
+      "tier": "L1",
+      "text": "形式表达-摘要：写明名称、技术领域、技术问题、方案要点及主要用途；CN ≤300 字（含标点），US ≤150 词，PCT 建议 50–150 词；不得使用广告/宣传语或标题；摘要附图须为说明书附图之一（CNIPA 一部一章 4.5、二部二章 2.4）。"
+    },
+    {
+      "id": "F03",
+      "tier": "L1",
+      "text": "形式表达-权利要求：阿拉伯数字顺序编号、每项仅结尾一处句号、科技术语与说明书一致；不得含插图，可含化学式/数学式/表格；不得出现两项实质相同同类权利要求（CNIPA 二部二章 3.2.3/3.3）。"
+    },
+    {
+      "id": "F04",
+      "tier": "L1",
+      "text": "形式表达-禁用词：权利要求原则上不得使用“厚/薄/强/弱/高温/高压/很宽范围”“例如/最好是/尤其是/必要时”“约/接近/等/或类似物”及“about/substantially/for example/such as/or the like”；除附图标记、化学式、数学式及公认含义外避免括号（CNIPA 二部二章 3.2.2；MPEP §2175）。 若说明书对“约”给出绝对浮动定义，须进一步核查其跨量纲/量级合理性（见 I06）。"
+    },
+    {
+      "id": "K01",
+      "tier": "L2",
+      "text": "清楚-主题与关系：说明书主题明确、表述准确；技术问题、技术方案、有益效果相互适应且不得矛盾；不得只断言有益效果而无特征对应或数据/理论说明（CNIPA 二部二章 2.1.1、2.2）。"
+    },
+    {
+      "id": "K02",
+      "tier": "L2",
+      "text": "清楚-权利要求：类型与主题名称清楚，保护范围清楚；功能性限定须在说明书中有对应结构/步骤/算法实施例，纯功能性权利要求不支持（CNIPA 二部二章 3.2.2、3.2.1）。"
+    },
+    {
+      "id": "K03",
+      "tier": "L2",
+      "text": "完整-可实施：提供实现发明所需的全部技术内容，含具体实施方式、参数与条件，使本领域技术人员能够实现；不得存在只有结论缺少技术动作的断链（CNIPA 二部二章 2.1.2）。"
+    },
+    {
+      "id": "I01",
+      "tier": "L1",
+      "text": "前后一致-术语与对象：同一技术对象在权利要求、说明书、摘要、附图中使用同一名称；核心术语、缩写、单位、数值范围、序号全文一致；一个标记/符号不得对应两个对象。"
+    },
+    {
+      "id": "I02",
+      "tier": "L1",
+      "text": "前后一致-'所述' 引出：首次提及用“一种/一个/若干/至少一个”或 'a/an'，后续用“所述”或 'the/said'；每条从属路径上均须有在先引出（CNIPA 二部二章 3.3；MPEP §2175）。"
+    },
+    {
+      "id": "I03",
+      "tier": "L1",
+      "text": "前后一致-文本与权利要求对应：说明书发明内容的技术方案用语与独立权利要求相应或相同；从属权利要求附加特征在具体实施方式中有对应记载（CNIPA 二部二章 2.2/3.2.1）。"
+    },
+    {
+      "id": "E01",
+      "tier": "L1",
+      "text": "附图识别与一致：抽取图号（图1/FIG.1）、附图说明条目、正文引用（参见图N/如图N所示）、摘要附图与附图标记；图号连续，附图说明与正文引用一一覆盖，摘要附图属于说明书附图；说明书文字中提及的标记与图中标记双向一致（CNIPA 一部一章 4.3）。"
+    },
+    {
+      "id": "E02",
+      "tier": "L1",
+      "text": "公式识别与一致：抽取编号公式（式(1)/公式(1)/(1)）及数学表达式；公式编号连续，出现的每个变量/下标/运算符在说明书中有定义，符号全文含义一致；不得仅以“按某公式计算”省略核心运算；公式与所支撑的方法步骤、技术效果关联。"
+    },
+    {
+      "id": "E03",
+      "tier": "L1",
+      "text": "分子式/化学式识别与一致：抽取分子式、通式（Ⅰ）及取代基变量；元素符号合法、上下标规范、原子计数与命名/结构描述一致；同一化合物在不同章节的分子式、名称、结构式一致；化合物不得用商品名或代号表征（CNIPA 二部十章 3.1/4.1）。"
+    },
+    {
+      "id": "E04",
+      "tier": "L2",
+      "text": "序列表识别：涉及核苷酸/氨基酸序列时，须有单独序列表、SEQ ID NO 编号及计算机可读副本；权利要求中序列限定与序列表一致（CNIPA 一部一章 4.2；WIPO ST.26）。"
+    },
+    {
+      "id": "C11",
+      "tier": "L2",
+      "text": "贡献特征入权项（CNIPA 局令84号 二部四章6.4）：相对于最接近现有技术产生预料不到效果或克服技术偏见的区别特征必须写入权利要求；仅记载于说明书不计入创造性评价；对解决技术问题无贡献的特征写入权项通常也不带来创造性。"
+    },
+    {
+      "id": "C12",
+      "tier": "L3",
+      "text": "抗无效梯度布局：关键数值范围预先铺设嵌套子范围与端点组合、多层结构化从属权利要求，避免无效/实审阶段缩小范围触发 Art.33 超范围或中间上位概括；说明书多实施例组合须明示可任意组合。 针对内部批注披露的现有技术区间（C14），应预设符合专利法第33条的嵌套退守位置，而非在递交后靠补交数据/修改扩张。"
+    },
+    {
+      "id": "C13",
+      "tier": "L2",
+      "text": "补交数据的可信赖性前提：原始申请文件须明确记载待证技术效果、作用机制或动物/临床模型，使本领域技术人员能由原始教导直接得出该效果（CN 指南二部十章3.5.2；EP G 2/21、T 1329/04）。"
+    },
+    {
+      "id": "I04",
+      "tier": "L1",
+      "text": "前后一致-数值矛盾与表格自洽：权利要求及正文的数值阈值（如“维持X ng/mL以上至少Y天”“达到X”）不得与说明书表格/实测值直接矛盾；表格统计参数须内部自洽（均值±SD 与 %CV 相容、Kel≈ln2/t1/2、有效数字不得因四舍五入归零如 Kel=0.00 而 CV=54.07%）；同一临床数据版本（如106天/190天）全文与附图锁定一致（CNIPA 二部二章3.2.1、专利法第26条第4款）。"
+    },
+    {
+      "id": "I05",
+      "tier": "L2",
+      "text": "前后一致-实施例/处方编号与重复：实施例、处方、对比例编号须连续，删除实施例须同步重排全文与表格交叉引用；配方组成完全相同仅给药剂量不同的实施例不得分列为多个不同处方而不说明；表格列头与数据行须一一对齐，不得出现厂家/规格串行或空置冗余列（CNIPA 二部二章3.2.3）。"
+    },
+    {
+      "id": "I06",
+      "tier": "L1",
+      "text": "前后一致-术语定义跨量纲适用与检测限：当说明书对“约”给出绝对浮动定义（如“±0.5”）时，须核对其在各参数量级与量纲下的合理性，禁止对 1.0-1.5 等小量纲比值套用绝对±0.5（相对误差>30%）；BLOQ/BLQ/LLOQ 等低于定量限缩写须全文统一并注明定量下限数值及在 AUC 计算中的处理方式；化学名/系统命名须规范（位次连字符、母核完整，如“哌嗪-1-基”“喹啉-2(1H)-酮”）。"
+    },
+    {
+      "id": "C14",
+      "tier": "L2",
+      "text": "内部批注披露的现有技术风险：文件或交底批注载明对比文件（如 WO2025051281）、对比例定位或拟排除剂量区间时，须将权利要求保护范围与之逐一比对，标出重叠区间并建议梯度退守位置；仅作初筛，未经对比文件全文逐特征比对不得下“丧失新颖性/授权”结论，须标注“需检索确认”（配合 C10、专利法第33条）。"
+    },
+    {
+      "id": "C15",
+      "tier": "L2",
+      "text": "参数测定条件与数据出处完整：权利要求/表格中的材料参数（特性黏度 dL/g、分子量、晶型等）须写明测定方法、溶剂、温度、浓度、标准/标样（POL01、T 593/09）；PK 参数须指明数据来源表格、计算方法、受试对象、BLOQ 处理方式，不得仅在高亮批注中提示“无数据”（BIO05、CN-BIO-03、US-BIO-02）。"
+    },
+    {
+      "id": "C16",
+      "tier": "L1",
+      "text": "递交前清洁度-内部信息残留：清除全部修订痕迹（Track Changes）、批注、高亮待办、占位符（PAGE/？？？？/待确认）、客户或企业内部名称/口语（如企业简称、内部临床数据来源口语）及事实性笔误；参比/对照曲线来源与数值须与正文表格一致，生成清洁版后再递交（配合 C01/F01）。"
+    }
+  ],
+  "expressionRecognition": {
+    "figures": {
+      "patterns": [
+        "图\\s*(\\d+)\\s*[-－]?\\s*(\\d*)",
+        "(?:FIG\\.?|Fig\\.?|FIGURE)\\s*(\\d+)([A-Za-z]?)"
+      ],
+      "checks": [
+        "figure_sequence",
+        "brief_description_coverage",
+        "body_citation_coverage",
+        "abstract_figure_membership",
+        "numeral_bidirectional_consistency",
+        "one_numeral_one_name"
+      ],
+      "basis": "CNIPA 专利审查指南（2023）第一部分第一章 4.3；37 CFR 1.84；PCT Rule 11"
+    },
+    "formulas": {
+      "patterns": [
+        "(?:公式|式|equation|eq\\.?)\\s*[（(]\\s*(\\d+[A-Za-z]?)\\s*[）)]",
+        "[（(]\\s*(\\d+)\\s*[）)]",
+        "[=≈≠≤≥∑∫√∂∇]|\\^|_[\\w\\u4e00-\\u9fff]"
+      ],
+      "checks": [
+        "equation_sequence",
+        "variable_definition_presence",
+        "symbol_consistency",
+        "formula_step_link"
+      ],
+      "basis": "CNIPA 第二部分第二章 3.3；paper2patent formula inventory"
+    },
+    "molecularFormulas": {
+      "patterns": [
+        "[A-Z][a-z]?(?:\\d+|₀-₉)+",
+        "(?:[A-Z][a-z]?\\d*){2,}",
+        "[（(]\\s*[ⅠⅡⅢⅣⅤIVX]+\\s*[）)]"
+      ],
+      "checks": [
+        "element_symbol_valid",
+        "subscript_normalization",
+        "atom_count_consistency",
+        "name_formula_alignment",
+        "markush_variable_definition"
+      ],
+      "basis": "CNIPA 第二部分第十章 3.1/4.1/8.1.1"
+    },
+    "sequenceListings": {
+      "patterns": [
+        "SEQ\\s*ID\\s*NO\\s*[:：]?\\s*\\d+",
+        "序列表",
+        "<\\d+>"
+      ],
+      "checks": [
+        "sequence_listing_present",
+        "seq_id_consistency"
+      ],
+      "basis": "CNIPA 第一部分第一章 4.2；WIPO ST.26"
+    }
+  },
+  "jurisdictions": {
+    "CN": {
+      "label": "中国 CNIPA",
+      "form": {
+        "abstractMaxChars": 300,
+        "claimsHaveDrawings": false,
+        "numeralBidirectional": true,
+        "twoPartClaim": "前序部分+其特征在于+特征部分",
+        "multipleDependent": "择一引用，不得引用多项从属"
+      },
+      "rules": [
+        {
+          "id": "CN01",
+          "tier": "L1",
+          "text": "适用《专利法》第26条第3/4款、第22条、第31条；《专利审查指南》(2023)；附图标记与说明书文字双向一致；摘要含标点≤300字。"
+        },
+        {
+          "id": "CN02",
+          "tier": "L2",
+          "text": "权利要求书应以说明书为依据，清楚简要地限定要求保护范围；实施细则第22—25条关于撰写形式；说明书五部分结构完整。"
+        },
+        {
+          "id": "CN03",
+          "tier": "L3",
+          "text": "计算机程序类按审查指南第二部分第九章核查流程图、技术特征与技术效果；化学领域按第十章、中药按第十一章核查。"
+        },
+        {
+          "id": "CN04",
+          "tier": "L3",
+          "text": "优先权、PCT国家阶段进入期限、分案/修改不得超原说明书和权利要求记载范围（专利法第33条）；遗传资源来源披露（第26条第5款）。"
+        },
+        {
+          "id": "CN05",
+          "tier": "L1",
+          "text": "发明人真实性（局令84号 一部一章4.1.2）：发明人须为真实自然人并填写身份信息；严禁填写 AI、课题组、单位或虚假发明人。"
+        },
+        {
+          "id": "CN06",
+          "tier": "L1",
+          "text": "分案优先权声明（局令84号 一部一章6.2.1.2）：分案申请须在请求书显式声明母案优先权，未声明视为未要求。"
+        },
+        {
+          "id": "CN07",
+          "tier": "L2",
+          "text": "疾病治疗方法禁用（专利法第25条第1款(3)）：不得保留“在受试者中治疗疾病的方法”或“在治疗疾病的方法中的用途”，且直接或间接引用该等权项的全部从属权项连带落入排除客体，须一并改写；中国应改写为瑞士型制药用途权利要求（“X在制备用于治疗Y的药物中的用途”）。瑞士型中仅堆叠临床施用阶段（给药频率、受试者体内PK结果）特征通常难以区分现有制药工艺（指南二部十章4.5.2/5.4）；体现制剂本身或单位剂型控释特性的PK/释放特征应同步布局至产品从权作为性能限定，并写入说明书有益效果与发明内容（地加瑞克568709号、CN-BIO-01）。"
+        },
+        {
+          "id": "CN08",
+          "tier": "L3",
+          "text": "纯比特流/码流权项禁止（局令84号 二部九章7.1.1/7.2）：纯码流权项属智力活动规则不授权；视频编解码须写成存储方法、传输方法或计算机可读存储介质，并以特定视频编码方法权项为基础。"
+        },
+        {
+          "id": "CN09",
+          "tier": "L2",
+          "text": "AI/大数据算法伦理与公开（局令84号 二部九章6）：须写明模型结构、模块连接、训练步骤、输入输出与场景融合；数据采集/标签管理/推荐决策不得违反法律、社会公德或妨害公共利益（专利法第5条第1款）。"
+        }
+      ]
+    },
+    "US": {
+      "label": "美国 USPTO",
+      "form": {
+        "abstractMaxWords": 150,
+        "claimTransition": "comprising / consisting of",
+        "twoPartClaim": "Jepson optional, not default",
+        "referenceCharacters": "37 CFR 1.84, min 3.2mm"
+      },
+      "rules": [
+        {
+          "id": "US01",
+          "tier": "L1",
+          "text": "适用 35 U.S.C. §112(b)：权利要求须特别指出并清楚界定发明主题；§112(a) 书面描述与可实施性；37 CFR 1.72(b) 摘要≤150词，1.84 附图要求。"
+        },
+        {
+          "id": "US02",
+          "tier": "L2",
+          "text": "MPEP §2175：相对/程度术语（about, substantially）、for example, or the like, such as、宽窄范围并存、必要步骤/要素缺失、omnibus claim、商标作限定 → 不明确风险。"
+        },
+        {
+          "id": "US03",
+          "tier": "L3",
+          "text": "§101 主题适格性（自然规律/抽象概念，Alice/Mayo）；§102/§103 新颖性与显而易见性；注意 one-year grace period (§102(b)(1))。"
+        },
+        {
+          "id": "US04",
+          "tier": "L3",
+          "text": "译文式逐字直译易被认定 indefinite（含 'characterized in that' 直译）；须核对英语语法、antecedent basis 与专利惯用表达。"
+        },
+        {
+          "id": "US05",
+          "tier": "L2",
+          "text": "全范围可实现性与书面描述占有（§112(a)；Amgen v. Sanofi 2023、Purdue Pharma 2000）：权项范围多宽说明书就须实现多宽；PK/Cmax/AUC/MRT 等须在正文显式标定为本发明特征并给出测定条件，不得事后从常规PK表挖取。"
+        },
+        {
+          "id": "US06",
+          "tier": "L2",
+          "text": "单主体视角避免分体侵权（§271(a)；Akamai 2015、Centillion 2011）：通信/互联网协议须按发送端/基站或接收端/UE、云端与终端分别撰写独权，禁把多主体动作写入同一独权。"
+        },
+        {
+          "id": "US07",
+          "tier": "L1",
+          "text": "预言性实施例时态（MPEP §608.01(p)）：未实际运行的 prophetic example 须用现在时或将来时，严禁过去时。"
+        },
+        {
+          "id": "US08",
+          "tier": "L1",
+          "text": "开放式性能范围封顶（§112(a)；MagSil 2012）：避免无上限“at least X%”，须封顶至实施例及可实现范围。"
+        },
+        {
+          "id": "US09",
+          "tier": "L2",
+          "text": "§112(f)/功能性限定与 configured to（Williamson 2015、Noah Systems 2012、In re Blue Buffalo 2026）：means/module/unit 须有算法支撑；“configured to”无说明书窄化定义时被宽读为 capable of。"
+        }
+      ]
+    },
+    "EP": {
+      "label": "欧洲 EPO",
+      "form": {
+        "abstractMaxWords": 150,
+        "twoPartClaim": "Rule 43(2)(a) where appropriate",
+        "problemSolution": "G-VII 4"
+      },
+      "rules": [
+        {
+          "id": "EP01",
+          "tier": "L1",
+          "text": "Art. 84 EPC：权利要求须限定保护主题，清楚、简明并以说明书为依据；Rule 43(1)(3) 形式要求；说明书须充分公开 (Art. 83)。"
+        },
+        {
+          "id": "EP02",
+          "tier": "L2",
+          "text": "F-IV 4.5.1：独立权利要求缺少解决技术问题所必需的全部技术特征 → 清楚/支持异议（T 32/82、T 1055/92）。"
+        },
+        {
+          "id": "EP03",
+          "tier": "L3",
+          "text": "G-VII 4：创造性判断以最接近现有技术为起点，确定客观技术问题；G-II 新颖性逐特征比对。"
+        },
+        {
+          "id": "EP04",
+          "tier": "L3",
+          "text": "about/approximately/substantially 若超出测量误差或制造公差，按 Art. 84 不清楚处理（F-IV 4.7.2）；须有技术特性而非纯商业/数学方法。"
+        },
+        {
+          "id": "EP05",
+          "tier": "L2",
+          "text": "第二医疗用途格式（Art.53(c)/54(5)；G 2/08）：禁用治疗方法及2011后已废止的 Swiss-type，须写 “Substance X for use in a method of treating Y”；剂量方案须写入产生疗效的全部特征并写明物种/禁食状态/测定条件。"
+        },
+        {
+          "id": "EP06",
+          "tier": "L2",
+          "text": "说明书定义约束解释（Art.69；G 1/24 2025-06-18）：解释权利要求始终参考说明书与附图，不只在不清楚时；严禁在说明书宽泛定义关键术语反噬新创性。"
+        },
+        {
+          "id": "EP07",
+          "tier": "L3",
+          "text": "增加主题黄金标准与收敛列表（Art.123(2)；G 2/10、T 1621/16、T 169/83）：不得孤立抽取实施例/附图特征（中间上位概括），不得从两个非收敛列表各选一项组合。"
+        },
+        {
+          "id": "EP08",
+          "tier": "L3",
+          "text": "标准版本锚定与梯度从权（Rule 111(2)；T 0728/26、T 312/21）：引用 3GPP/ETSI 须锚定可明确辨识的版本号与客观特征；初稿即铺设细粒度从权，勿指望异议/上诉阶段补组合。"
+        }
+      ]
+    },
+    "PCT": {
+      "label": "PCT/WIPO",
+      "form": {
+        "abstractWords": "50–150 preferably",
+        "drawingsRule": "Rule 11 black well-defined lines"
+      },
+      "rules": [
+        {
+          "id": "PCT01",
+          "tier": "L1",
+          "text": "PCT Art. 6：权利要求须限定保护主题，清楚、简明，并以说明书充分支持；Rule 5 说明书、Rule 8 摘要、Rule 11 附图形式。"
+        },
+        {
+          "id": "PCT02",
+          "tier": "L2",
+          "text": "PCT Rule 33：相关现有技术为国际申请日之前全球以书面方式公开、有助于判断新颖性/创造性的全部内容；检索以权利要求为基础并参考说明书附图。"
+        }
+      ]
+    },
+    "JP": {
+      "label": "日本 JPO",
+      "form": {
+        "note": "JPO 官方指南链接待补；现阶段按日中译文一致与修改超范围保守核查"
+      },
+      "rules": [
+        {
+          "id": "JP01",
+          "tier": "L2",
+          "text": "日中译文核对权利要求记载范围与说明书支持；注意权利要求中技术领域惯用表述与逗号/句号断句。"
+        },
+        {
+          "id": "JP02",
+          "tier": "L3",
+          "text": "日申请译文进入中国国家阶段时，核对原文与译文在进入日提交的文本一致性及修改超范围风险。"
+        }
+      ]
+    }
+  },
+  "domains": {
+    "biomedical": {
+      "label": "生物医药",
+      "keywords": [
+        "抗体",
+        "抗原",
+        "疫苗",
+        "基因",
+        "核酸",
+        "序列",
+        "细胞",
+        "干细胞",
+        "临床试验",
+        "适应症",
+        "给药",
+        "药代",
+        "毒性",
+        "生物材料保藏",
+        "antibody",
+        "vaccine",
+        "gene",
+        "cell therapy",
+        "pharmaceutical",
+        "dose",
+        "SEQ ID NO",
+        "凝胶",
+        "缓释",
+        "血药浓度",
+        "注射剂",
+        "制剂",
+        "受试者",
+        "administrations",
+        "长效",
+        "皮下注射",
+        "单位剂型",
+        "药物组合物",
+        "药用盐"
+      ],
+      "rules": [
+        {
+          "id": "BIO01",
+          "tier": "L2",
+          "text": "生物材料保藏：涉及微生物/细胞保藏的，核查保藏单位名称地址、保藏号、保藏日期与存活证明（CNIPA 一部一章 4.2、三部一章 5.5.2；PCT Rule 13之二）。"
+        },
+        {
+          "id": "BIO02",
+          "tier": "L2",
+          "text": "序列：核苷酸/氨基酸序列须有序列表及 SEQ ID NO，权利要求中的序列限定需说明书支持，计算机可读副本与说明书一致（WIPO ST.26）。"
+        },
+        {
+          "id": "BIO03",
+          "tier": "L3",
+          "text": "疗效与剂量：适应症、剂量范围、给药途径、技术效果须有实施例或实验数据支持，不得由推测替代。"
+        },
+        {
+          "id": "BIO04",
+          "tier": "L3",
+          "text": "天然物质/自然规律风险：US 场景核查 §101；中国场景核查是否属于专利法第25条不授权主题；诊断/治疗方法排除。"
+        },
+        {
+          "id": "BIO05",
+          "tier": "L2",
+          "text": "PK 参数实验支撑（CN-BIO-03 / US-BIO-02）：权项限定 Cmax/Tmax/AUC0-24h/t1/2/MRT/维持时间等须在说明书有实测数据、计算方法与受试对象，且数值与表格一致。 数据若分散于个别表格未系统写入或与权项数值直接矛盾，须按 I04 标记；大跨度外推区间须写明线性外推依据或删减无实测支撑区间（Amgen）。"
+        },
+        {
+          "id": "BIO06",
+          "tier": "L3",
+          "text": "常规方法晶型/盐型创造性：须原文预埋稳定性、溶解度或 PK 等多维对比实验证明预料不到效果（呋喹替尼581990号）。"
+        },
+        {
+          "id": "BIO07",
+          "tier": "L2",
+          "text": "药代基线(t=0)与洗脱期：给药前基线血药浓度非零（如 t=0 达 1.348 ng/mL）须核查洗脱期充分性、基线残留来源及其对 AUC0-24h/Cmax 的校正影响，并在方法中说明。"
+        },
+        {
+          "id": "BIO08",
+          "tier": "L2",
+          "text": "参比/对照数据来源一致性：原研参比或口服对照曲线须写明来源、给药方案与采样条件，其稳态参数（Cmax,ss/Cmin,ss 等）须与正文表格数值一致；不得残留企业内部口语或未经核实的临床数据来源表述。"
+        }
+      ]
+    },
+    "telecom": {
+      "label": "通信",
+      "keywords": [
+        "基站",
+        "终端",
+        "5G",
+        "6G",
+        "LTE",
+        "NR",
+        "信道",
+        "帧结构",
+        "协议",
+        "信令",
+        "天线",
+        "波束",
+        "切换",
+        "载波",
+        "网络切片",
+        "base station",
+        "channel",
+        "protocol",
+        "beam",
+        "handover",
+        "3GPP"
+      ],
+      "rules": [
+        {
+          "id": "TEL01",
+          "tier": "L1",
+          "text": "通信术语：标准版本/协议名称/信道与帧结构术语全文一致；3GPP 缩写首次出现须有全称；参数与单位统一。"
+        },
+        {
+          "id": "TEL02",
+          "tier": "L2",
+          "text": "功能性限定：权利要求以功能/算法限定的，说明书须给出对应结构、步骤或算法实施例。"
+        },
+        {
+          "id": "TEL03",
+          "tier": "L3",
+          "text": "技术效果：宣称的吞吐/时延/覆盖提升须有参数或仿真条件支撑；EP 场景需证明技术特性而非纯商业/数学方法。"
+        },
+        {
+          "id": "TEL04",
+          "tier": "L1",
+          "text": "SEP 单侧独立权项（西电捷通案、Akamai、Centillion）：UE/基站/服务器各自独立，禁把 MT+AP+AS 等多实体动作写入同一独权。"
+        },
+        {
+          "id": "TEL05",
+          "tier": "L2",
+          "text": "3GPP/ETSI 标准版本须可明确辨识并锚定客观技术特征（T 0728/26）；COMVIK 下仅计入产生技术贡献的特征（T 641/00、G 1/19）。"
+        }
+      ]
+    },
+    "chemistry": {
+      "label": "化合物/化学",
+      "keywords": [
+        "化合物",
+        "通式",
+        "取代基",
+        "异构体",
+        "晶型",
+        "催化剂",
+        "聚合物",
+        "合成",
+        "收率",
+        "熔点",
+        "NMR",
+        "MS",
+        "马库什",
+        "compound",
+        "synthesis",
+        "catalyst",
+        "polymer",
+        "crystal",
+        "isomer",
+        "Markush"
+      ],
+      "rules": [
+        {
+          "id": "CHEM01",
+          "tier": "L2",
+          "text": "通式与取代基：通式变量定义完整，取值集合封闭；实施例化合物落入通式范围，马库什权利要求需核查可选择项共同性能与共同结构（CNIPA 二部十章 8.1.1）。"
+        },
+        {
+          "id": "CHEM02",
+          "tier": "L2",
+          "text": "化合物表征：化学名称+结构式或分子式、立体构型，并有 NMR/MS/熔点/元素分析等定性定量数据与谱图；晶型需 XRD/DSC 特征峰；高分子需分子量分布、重复单元排列状态（CNIPA 二部十章 3.1）。"
+        },
+        {
+          "id": "CHEM03",
+          "tier": "L1",
+          "text": "单位与纯度：温度、压力、摩尔比、纯度单位统一；分子式元素符号与上下标规范；数值范围端点与实施例对应。"
+        },
+        {
+          "id": "CHEM04",
+          "tier": "L3",
+          "text": "显而易见风险：US 场景注意 MPEP §2144.08 属/种化合物创造性判断；避免以马库什通式泛化未实验化合物；化合物权利要求不得用商品名或代号（CNIPA 二部十章 4.1）。"
+        },
+        {
+          "id": "CHEM05",
+          "tier": "L2",
+          "text": "参数/测试条件完整（CN-POL-01、T 593/09、Teva v. Sandoz）：特性黏度[η]、Mw/Mn/PDI/Tg 等须写明方法、溶剂、温度、浓度、标样，并锁定唯一基准。"
+        },
+        {
+          "id": "CHEM06",
+          "tier": "L3",
+          "text": "重叠范围与收敛列表：与现有技术重叠须备覆盖全范围的预料不到效果数据（UCB v. Actavis）；马库什/列表组合须单一结构与共同用途、核心具体化合物逐一列举。"
+        }
+      ]
+    },
+    "software": {
+      "label": "软件/计算机/AI",
+      "keywords": [
+        "算法",
+        "模型",
+        "神经网络",
+        "程序",
+        "软件",
+        "数据库",
+        "区块链",
+        "加密",
+        "视觉语言模型",
+        "cloud",
+        "algorithm",
+        "neural network",
+        "software",
+        "database",
+        "blockchain"
+      ],
+      "rules": [
+        {
+          "id": "SW01",
+          "tier": "L2",
+          "text": "计算机程序发明：须体现技术特征、解决技术问题并产生技术效果（CNIPA 二部九章）；说明书须给出主要流程图并按时间顺序描述各步骤（二部九章 5.1）。"
+        },
+        {
+          "id": "SW02",
+          "tier": "L3",
+          "text": "算法特征：权利要求中的算法步骤须与具体技术领域/数据对象结合，避免纯数学方法或智力活动规则；不得用“智能模块/新型网络”等无结构标签替代可观察操作。"
+        }
+      ]
+    },
+    "polymer": {
+      "label": "高分子",
+      "keywords": [
+        "特性黏度",
+        "羟值",
+        "共聚物",
+        "分子量",
+        "PDI",
+        "Tg",
+        "聚合",
+        "膜材",
+        "intrinsic viscosity",
+        "polymer"
+      ],
+      "rules": [
+        {
+          "id": "POL01",
+          "tier": "L2",
+          "text": "特性黏度/分子量等参数须写明测定方法、溶剂、温度、浓度及标样（CN-POL-01、US-POL-01、T 593/09）。"
+        },
+        {
+          "id": "POL02",
+          "tier": "L3",
+          "text": "参数限定产品须辅以单体组成/摩尔比/结构特征，避免缺乏新颖性推定（CN-POL-02）。"
+        },
+        {
+          "id": "POL03",
+          "tier": "L2",
+          "text": "避免无上限开放式性能范围，须封顶至实施例可实现范围（MagSil 2012）。"
+        }
+      ]
+    },
+    "semiconductor": {
+      "label": "集成电路/半导体",
+      "keywords": [
+        "半导体",
+        "芯片",
+        "掺杂",
+        "晶圆",
+        "布图",
+        "电阻率",
+        "器件层",
+        "semiconductor",
+        "wafer",
+        "doping"
+      ],
+      "rules": [
+        {
+          "id": "IC01",
+          "tier": "L1",
+          "text": "多层结构、掺杂剂与工艺步骤中各层名称全文与权项严格一致，避免自造词缺前序基础（CN-IC-01）。"
+        },
+        {
+          "id": "IC02",
+          "tier": "L2",
+          "text": "product-by-process 仅当产品无法用结构/组成定义时使用，并补结构/电学指标（T 150/82、T 288/02）；装置权项禁混用户操作步骤（US-IC-01）。"
+        },
+        {
+          "id": "IC03",
+          "tier": "L2",
+          "text": "电学参数须写明测试温度、频率、偏压及行业标准（Presidio 2017）；适合布图登记者注意首次商业利用后2年期限。"
+        }
+      ]
+    },
+    "mechanical": {
+      "label": "机械",
+      "keywords": [
+        "机械",
+        "连杆",
+        "齿轮",
+        "风轮",
+        "壳体",
+        "装置结构",
+        "configured to",
+        "adapted to",
+        "mechanical"
+      ],
+      "rules": [
+        {
+          "id": "MEC01",
+          "tier": "L2",
+          "text": "功能性特征须有说明书多种结构实现，或改为结构+连接关系限定（CN-MEC-01、法雷奥案）。"
+        },
+        {
+          "id": "MEC02",
+          "tier": "L2",
+          "text": "谨慎使用 configured to / adapted to：无说明书窄化定义时 configured to 被宽读为 capable of（In re Blue Buffalo 2026）。"
+        },
+        {
+          "id": "MEC03",
+          "tier": "L3",
+          "text": "几何参数/公式限定产品须评估在先销售产品被反向测量的风险（轴流风轮50181号）；禁孤立从附图抽取特征（T 169/83、T 191/93）。"
+        }
+      ]
+    }
+  },
+  "glossaries": {
+    "common": {
+      "权利要求": "claims",
+      "说明书": "description / specification",
+      "摘要": "abstract",
+      "附图": "drawings",
+      "独立权利要求": "independent claim",
+      "从属权利要求": "dependent claim",
+      "现有技术": "prior art",
+      "新颖性": "novelty",
+      "创造性": "inventive step / non-obviousness",
+      "实用性": "industrial applicability",
+      "单一性": "unity of invention",
+      "说明书支持": "supported by the description",
+      "清楚": "clear / clarity",
+      "申请人": "applicant",
+      "发明人": "inventor",
+      "优先权": "priority",
+      "审查意见通知书": "office action",
+      "答复": "response",
+      "补正": "rectification",
+      "实质审查": "substantive examination",
+      "保藏": "deposit"
+    },
+    "biomedical": {
+      "抗体": "antibody",
+      "抗原": "antigen",
+      "疫苗": "vaccine",
+      "核苷酸序列": "nucleotide sequence",
+      "氨基酸序列": "amino acid sequence",
+      "给药途径": "route of administration",
+      "有效剂量": "effective dose",
+      "药代动力学": "pharmacokinetics",
+      "毒性": "toxicity",
+      "适应症": "indication",
+      "序列表": "sequence listing"
+    },
+    "telecom": {
+      "基站": "base station",
+      "用户设备": "user equipment / UE",
+      "信道": "channel",
+      "帧结构": "frame structure",
+      "信令": "signaling",
+      "波束": "beam",
+      "切换": "handover",
+      "载波聚合": "carrier aggregation",
+      "网络切片": "network slicing",
+      "协议数据单元": "protocol data unit / PDU"
+    },
+    "chemistry": {
+      "化合物": "compound",
+      "通式": "general formula",
+      "取代基": "substituent",
+      "异构体": "isomer",
+      "晶型": "crystalline form / polymorph",
+      "催化剂": "catalyst",
+      "聚合物": "polymer",
+      "收率": "yield",
+      "熔点": "melting point",
+      "核磁共振": "nuclear magnetic resonance / NMR",
+      "质谱": "mass spectrometry / MS"
+    },
+    "sep": {
+      "标准必要专利": "standard-essential patent (SEP)",
+      "公平、合理、无歧视": "FRAND",
+      "单一侵权主体": "single infringing entity",
+      "分体侵权": "divided infringement",
+      "标准版本": "standard version / release",
+      "贡献特征": "contributing feature"
+    }
+  },
+  "modelRouting": {
+    "tiers": {
+      "9b": 1,
+      "12b": 2,
+      "14b": 2,
+      "27b": 3,
+      "32b": 3,
+      "70b": 3
+    },
+    "models": {
+      "triage": "qwen3.5:4b",
+      "parseAndOcr": "qwen3.5:9b",
+      "primaryAnalysis": "qwen3.5:27b-q4_K_M",
+      "crossCheck": "qwen3:14b",
+      "lightCrossCheck": "qwen3.5:9b",
+      "arbiter": "qwen3.5:27b-q4_K_M"
+    },
+    "byCategory": {
+      "申请文件审核": {
+        "analysis": "primaryAnalysis",
+        "extraction": "parseAndOcr",
+        "crosscheck": "crossCheck",
+        "online": "crosscheck_arbiter",
+        "reason": "准确优先可牺牲速度：确定性脚本 + 27B 主审 + 14B 独立复核 + 冲突裁决"
+      },
+      "翻译审核": {
+        "analysis": "primaryAnalysis",
+        "extraction": "parseAndOcr",
+        "crosscheck": "lightCrossCheck",
+        "online": "crosscheck",
+        "reason": "术语一致性优先，27B 主审、9B 复核差异、线上仅校验术语/漏译"
+      },
+      "通知书答复审核": {
+        "analysis": "primaryAnalysis",
+        "extraction": "parseAndOcr",
+        "crosscheck": "crossCheck",
+        "online": "crosscheck_arbiter",
+        "reason": "答复要点与期限高风险，冲突时升级线上裁决"
+      },
+      "其他": {
+        "analysis": "primaryAnalysis",
+        "extraction": "parseAndOcr",
+        "crosscheck": "lightCrossCheck",
+        "online": "crosscheck",
+        "reason": "默认保守策略"
+      }
+    },
+    "accuracyFirst": true,
+    "deterministicFirst": true,
+    "maxInputChars": 1600,
+    "crossCheckMode": "focused",
+    "maxOutputTokens": 600,
+    "conflictPolicy": "确定性错误直接列出；本地主审与复核结论不一致 → finalResult=需人工复核，并输出差异说明；线上可用时给出线上理由供人工裁决",
+    "offlinePolicy": "线上不可用时仅采用本地双模型结论，crossCheckStatus=local_only，仍保留人工复核标记",
+    "numCtx": 4096,
+    "inputPolicy": "全文由确定性层覆盖（章节/附图/公式/分子式/批注与修订状态/形式/前后一致/P0红线）；LLM 语义复核在 4096 上下文内按权利要求书>摘要>附图说明>发明内容>技术领域分配额节选，合计 1600 字，附 P0 红线、法域判例锚点、核心确定性命中与结构化表达清单，避免截断与 OOM",
+    "crossCheckPolicy": "focused：复核模型只核验主审问题清单+确定性高命中+红线锚点，并最多补 3 项高风险；full：复核模型重读全文（慢）。问题按双模型一致/仅主审/仅复核/复核判误报分级，仅确定性事实与双模型一致标为确认，其余进人工裁决"
+  },
+  "caseLibraryRef": {
+    "path": "knowledge-base/cases.csv",
+    "count": 41,
+    "purpose": "实战判例教训作为语义复核锚点；只引用已核实要点，禁止编造案号"
+  },
+  "importedRuleLibraryRef": {
+    "path": "knowledge-base/imported_rules.csv",
+    "count": 55,
+    "p0Count": 21
+  },
+  "redlineDigest": {
+    "P0": {
+      "ALL": "贡献特征入权项(C11/84号6.4)、补交数据须原文已载待证效果(C13)、SEP独权单侧主体禁多实体合写(TEL04)",
+      "CN": "疾病治疗方法须改瑞士型(CN07)、纯比特流禁权项(CN08/84号9.7)、发明人实名(CN05/84号4.1.2)、权项PK参数须实测数据(BIO05)；权项数值阈值与实测表格直接矛盾(I04)、引用治疗方法从权连带排除(CN07)",
+      "US": "全范围可实现(Amgen/US05)、单主体防分体侵权(US06)、预言例禁过去时(US07)、configured to宽读capable of(Blue Buffalo/US09)",
+      "EP": "禁治疗方法/Swiss型须Art.54(5)for-use(EP05)、权项解释参引说明书(G1/24/EP06)、禁孤立提特征与双列表(EP07/G2/21)、3GPP版本须可辨识(EP08)"
+    },
+    "caseAnchors": {
+      "CN": "恩扎卢胺287号:补交数据须原文已载待证效果;呋喹替尼581990号:常规晶型须多维对比数据;地加瑞克568709号:瑞士型勿堆临床给药;566944号:问题-方案-效果闭环;西电捷通WAPI:禁MT+AP+AS合写;WO2025051281:批注披露现有技术须做范围重叠初筛且不得直接下定论(C14)",
+      "US": "Amgen(2023):范围多宽须实现多宽;Purdue(2000):PK须正文标定;Blue Buffalo(2026):configured to宽读capable of;Noah(2012):module须有算法",
+      "EP": "G1/24:解释参引说明书附图;G2/21:效果须原始教导涵盖;T593/09:非常规参数全测法;T1621/16:收敛列表;T0728/26:3GPP可辨识"
+    }
+  },
+  "workflowPolicy": {
+    "有交底材料": "核对发明点/参数/实施例/对比例是否全入权项与说明书，列遗漏差异清单",
+    "无交底材料": "内部一致性核查(摘要/权项/发明内容/实施例/表格/附图/批注)，列需补充确认的数据清单",
+    "数值与数据核验": "凡权项含PK/维持时间/浓度阈值，须与说明书表格逐点核对并做内部自洽验算(均值±SD/%CV、Kel≈ln2/t1/2、t=0基线、BLOQ处理)；矛盾记P0并注明统计口径待临床确认"
+  }
+}

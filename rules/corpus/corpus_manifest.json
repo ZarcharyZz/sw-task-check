@@ -1,0 +1,119 @@
+{
+  "version": "1.0.0",
+  "updated": "2026-12-18",
+  "purpose": "申请文件审核规则与评测语料底座；仅供本地大模型与确定性校验使用，不用于模型训练",
+  "file_index": "corpus_file_index.json",
+  "sources": [
+    {
+      "id": "CNIPA-2023",
+      "title": "专利审查指南（2023，局令第78号，2024-01-20施行）",
+      "publisher": "国家知识产权局 CNIPA",
+      "license": "官方法规文本",
+      "url": "https://www.cnipa.gov.cn/art/2023/12/21/art_99_189202.html",
+      "local": ["cnipa_guide_2023.pdf", "cnipa_guide_2023.txt"],
+      "scale": "613 页 / 约 59.9 万字符",
+      "status": "downloaded_and_parsed",
+      "key_sections": {
+        "形式_说明书附图_化学式_摘要": "第一部分第一章 4.2–4.6（PDF P25–P27）",
+        "清楚完整充分公开": "第二部分第二章 2.1（PDF P148–P149）",
+        "必要技术特征": "第二部分第二章 3.1.2（PDF P160）",
+        "支持_清楚_简要": "第二部分第二章 3.2.1–3.2.3（PDF P161–P166）",
+        "单一性": "第二部分第三章/第六章（PDF P208+）",
+        "计算机程序": "第二部分第九章 5（PDF P288）",
+        "化学产品充分公开_分子式_表征": "第二部分第十章 3.1 / 4.1（PDF P312 / P315）",
+        "马库什": "第二部分第十章 8.1.1（PDF P326）",
+        "生物材料保藏_PCT国家阶段": "第三部分第一章 5.5.2（PDF P384）"
+      }
+    },
+    {
+      "id": "USPTO-MPEP-2175",
+      "title": "MPEP §2175 Form Paragraphs for Rejections Under 35 U.S.C. 112(b)",
+      "publisher": "USPTO",
+      "license": "美国政府公开文件",
+      "url": "https://www.uspto.gov/web/offices/pac/mpep/s2175.html",
+      "local": ["uspto_2175.html"],
+      "scale": "约 3.4 万字符正文",
+      "status": "downloaded"
+    },
+    {
+      "id": "WIPO-PCT-A6",
+      "title": "PCT Article 6 The Claims",
+      "publisher": "WIPO",
+      "license": "条约公开文本",
+      "url": "https://www.wipo.int/pct/en/texts/articles/a6.html",
+      "local": ["wipo_pct_a6.html"],
+      "scale": "HTML 88KB",
+      "status": "downloaded"
+    },
+    {
+      "id": "EPO-GUIDE-2023",
+      "title": "EPO Guidelines for Examination 2023（F-IV 4.5.1 / 4.7.2 / Art.84 / Rule43 / G-VII）",
+      "publisher": "EPO",
+      "license": "官方公开指南",
+      "url": "https://www.epo.org/en/legal/guidelines-epc/2023/f_iv_4_5_1.html",
+      "local": [],
+      "scale": "页面正文受 403 限制，未落地全文；要点经官方页面抓取与网页检索核对后固化于规则",
+      "status": "web_excerpt_only"
+    },
+    {
+      "id": "patent-skills",
+      "title": "Xuzhen-Li/patent-drafting-skills（CN/US/PCT 撰写与一致性门禁，含确定性校验脚本）",
+      "publisher": "GitHub",
+      "license": "MIT",
+      "url": "https://github.com/Xuzhen-Li/patent-drafting-skills",
+      "local": ["patent_skills/"],
+      "scale": "14 个 SKILL.md + 10 个 Python 校验脚本 + 共享门禁/法域/术语表",
+      "status": "downloaded",
+      "reuse": "参考规则分层、antecedent / 摘要 / 附图标记 / 黑白线条检查逻辑；不复制受版权保护文本"
+    },
+    {
+      "id": "paper2patent",
+      "title": "snipp-zha/Paper-to-patent-Skill（中国发明专利撰写指南、公式与附图清单校验）",
+      "publisher": "GitHub",
+      "license": "见仓库 LICENSE",
+      "url": "https://github.com/snipp-zha/Paper-to-patent-Skill",
+      "local": ["paper2patent/"],
+      "scale": "cn-patent-drafting-guide.md + validate_patent_draft.py + audit_claims.py + math_to_omml.py",
+      "status": "downloaded",
+      "reuse": "公式编号/变量定义/公式与技术步骤关联、附图清单与摘要附图一致性检查思路"
+    },
+    {
+      "id": "patsnap-bench",
+      "title": "PatSnap Patent Bench（patent-translation 881 条评测集）",
+      "publisher": "GitHub",
+      "license": "CC BY-NC 4.0",
+      "url": "https://github.com/patsnap/patent-bench",
+      "local": ["patsnap/"],
+      "scale": "881 条中英专利翻译测试对；novelty-search 说明文档",
+      "status": "downloaded",
+      "reuse": "仅用于回归评测，不作训练语料"
+    },
+    {
+      "id": "UD-Chinese-PatentChar",
+      "title": "UniversalDependencies/UD_Chinese-PatentChar（G 部权利要求句法树库）",
+      "publisher": "GitHub",
+      "license": "CC BY-NC-SA 3.0",
+      "url": "https://github.com/UniversalDependencies/UD_Chinese-PatentChar",
+      "local": ["ud_patent/"],
+      "scale": "zh_patentchar-ud-test.conllu",
+      "status": "downloaded",
+      "reuse": "中文权利要求句式与术语搭配参考，仅评测/规则对照"
+    },
+    {
+      "id": "sample-draft",
+      "title": "PAT-2545-CN-NP 申请文件初稿（本地脱敏测试样本）",
+      "publisher": "本地案件",
+      "license": "内部敏感",
+      "local": ["sample_draft_text.txt"],
+      "scale": "约 2.6 万字符，8 幅附图，权利要求 + 说明书 + 摘要",
+      "status": "local_fixture",
+      "note": "仅本机使用，禁止出网"
+    }
+  ],
+  "notes": [
+    "CNIPA 2023 指南全文已落地并解析为纯文本，可作为本地条文级依据与后续 RAG 索引源。",
+    "EPO 官网对脚本下载返回 403，仅固化经核对的条文要点与官方链接；如需全文须人工下载后放入本目录。",
+    "WIPO Pearl API 术语库需免费订阅 key，未纳入本批离线语料。",
+    "网络对 raw.githubusercontent.com / huggingface.co 不稳定，采用 codeload.github.com 打包下载成功。"
+  ]
+}
