@@ -1,0 +1,125 @@
+{
+  "version": "1.0.0",
+  "updated": "2026-12-27",
+  "title": "各专利局通知书答复规则与适应性表述库",
+  "description": "按发文专利局组织 OA 答复审查要点：通知书认定、引用对比文件、法条适用、规则理解、事实/理由/证据认定、答复策略与适应性表述。供确定性前置与本地模型交叉校验共同引用。",
+  "commonPrinciples": [
+    "逐项回应通知书指出的每一缺陷，不得遗漏；对未指出的缺陷不作无谓自认。",
+    "先核实通知书引用的法条版本、对比文件公开内容与公开日，再判断审查意见是否成立。",
+    "对比文件须逐特征比对：确定最接近现有技术→区别特征→客观技术问题→是否显而易见/新颖。",
+    "答复中的事实主张须有原始申请文件、对比文件或公知常识证据支撑；补充实验数据须核验原说明书是否已有记载与技术效果关联。",
+    "修改不得超出原说明书和权利要求书记载范围；不得扩大保护范围；修改须与答辩理由一致。",
+    "只依据所给文本判断，无法确认时标注“无法判断”并说明缺失信息，禁止编造法条、文献或数据。"
+  ],
+  "noticeTypes": {
+    "CN": ["审查意见通知书", "第一次审查意见通知书", "第N次审查意见通知书", "补正通知书", "驳回决定", "复审请求审查通知"],
+    "US": ["Non-Final Office Action", "Final Office Action", "Advisory Action", "Notice of Allowance", "Restriction Requirement", "Examiner's Amendment"],
+    "EP": ["Communication pursuant to Art. 94(3) EPC", "Communication pursuant to Rule 71(3) EPC", "European Search Report / Opinion", "Decision to Refuse", "Summons to Oral Proceedings"],
+    "PCT": ["International Search Report (ISR)", "Written Opinion of the ISA (WO-ISA)", "International Preliminary Report on Patentability (IPRP)", "Invitation to Respond to Written Opinion"],
+    "JP": ["拒絶理由通知書", "拒絶査定", "補正指令書", "審判請求書"],
+    "KR": ["의견제출통지서(意见提交通知书)", "거절결정(驳回决定)", "보정명령서(补正命令书)"]
+  },
+  "jurisdictions": {
+    "CN": {
+      "label": "中国 CNIPA",
+      "authority": "《专利法》(2020)、《专利法实施细则》(2023)、《专利审查指南》(2023)",
+      "statutes": [
+        {"code": "专利法第22条第2款", "topic": "新颖性", "note": "对比文件单独比对，全部技术特征相同且属于同一技术领域/解决同一技术问题/同一效果"},
+        {"code": "专利法第22条第3款", "topic": "创造性", "note": "三步法：最接近现有技术→区别特征→实际解决的技术问题→现有技术是否给出技术启示"},
+        {"code": "专利法第26条第3款", "topic": "公开充分", "note": "说明书清楚完整，本领域技术人员能够实现"},
+        {"code": "专利法第26条第4款", "topic": "清楚与支持", "note": "权利要求以说明书为依据，清楚简要限定保护范围"},
+        {"code": "专利法第31条第1款", "topic": "单一性", "note": "属于一个总的发明构思，包含相同或相应特定技术特征"},
+        {"code": "专利法第33条", "topic": "修改不超范围", "note": "修改不得超出原说明书和权利要求书记载的范围"},
+        {"code": "实施细则第51条", "topic": "主动修改时机", "note": "答复审查意见时的修改应针对通知书指出的缺陷"}
+      ],
+      "responseFormat": "意见陈述书 + 权利要求书替换页/修改对照页；逐条对应通知书意见编号；修改处须标明增删并说明依据(原说明书页码/段落)。",
+      "adaptation": "按 CNIPA 三步法组织创造性答辩：明确最接近现有技术、区别特征与实际解决的技术问题，论证对比文件未给出技术启示且取得预料不到技术效果；补交数据须说明原说明书已载明待证技术效果。",
+      "deadline": "审查意见通知书一般 4 个月（可请求延长 2 个月）；补正通知书一般 2 个月。",
+      "evidenceRules": "公知常识须举证或说明；补充实验数据须与原说明书技术效果对应；对比文件公开日须早于申请日(含优先权日)。"
+    },
+    "US": {
+      "label": "美国 USPTO",
+      "authority": "35 U.S.C.、37 C.F.R.、MPEP",
+      "statutes": [
+        {"code": "35 U.S.C. §101", "topic": "主题适格性", "note": "Alice/Mayo 两步法：是否指向司法例外，是否有显著更多 inventive concept"},
+        {"code": "35 U.S.C. §102", "topic": "新颖性", "note": "单一对比文件逐特征比对；注意 §102(b)(1) 一年宽限期与发明人自身公开例外"},
+        {"code": "35 U.S.C. §103", "topic": "显而易见性", "note": "Graham 事实询问 + KSR 动机组合；抗辩 combinatorial motivation、teaching away、unexpected results、secondary considerations"},
+        {"code": "35 U.S.C. §112(a)", "topic": "书面描述与可实施性", "note": "全范围可实现(Amgen)；合理实验量(ANKR / Wands 因素)"},
+        {"code": "35 U.S.C. §112(b)", "topic": "明确性", "note": "避免 relative/degree 术语致 indefinite (Nautilus)；权利要求须明确界定主题"},
+        {"code": "37 C.F.R. §1.121", "topic": "修改格式", "note": "权利要求修改须提交 clean copy 与 marked-up copy，逐项标注 (Amended)/(Canceled)/(New)"}
+      ],
+      "responseFormat": "Remarks / Arguments + Claim Amendments（marked-up 与 clean）；逐项回应每个 §102/§103/§112/§101 rejection；引用 MPEP 与 Federal Circuit 判例。",
+      "adaptation": "按 USPTO 实务组织：明确 claim construction（宽读，configured to≈capable of），逐元素比对，主张缺乏 combination motivation / teaching away / unexpected results，必要时附 37 CFR 1.132 Declaration 作为证据；单主体撰写避免分体侵权。",
+      "deadline": "Non-Final OA 3 个月（可付费延至 6 个月）；Final OA 3 个月（RCE 或上诉）。",
+      "evidenceRules": "§1.132 宣誓书用于证明意料不到效果/商业成功/公知常识反驳； secondary considerations 须与权利要求范围对应。"
+    },
+    "EP": {
+      "label": "欧洲 EPO",
+      "authority": "EPC、EPO Guidelines for Examination、EPO 判例法",
+      "statutes": [
+        {"code": "Art. 54 EPC", "topic": "新颖性", "note": "逐特征直接且毫无疑义公开；G-II 相关现有技术"},
+        {"code": "Art. 56 EPC", "topic": "创造性", "note": "problem-solution approach：最接近现有技术→客观技术问题→非显而易见；G-VII 5"},
+        {"code": "Art. 83 EPC", "topic": "充分公开", "note": "足够清楚完整使本领域技术人员能够实施，且可覆盖整个请求保护范围"},
+        {"code": "Art. 84 EPC", "topic": "清楚与支持", "note": "清楚、简明、以说明书为依据；F-IV 4.5.1 必要技术特征"},
+        {"code": "Art. 123(2) EPC", "topic": "增加主题", "note": "修改不得引入超出原始申请公开内容的信息（gold standard）"},
+        {"code": "Art. 123(3) EPC", "topic": "保护范围扩大", "note": "授权后修改不得扩大保护范围"},
+        {"code": "Rule 43(1) EPC", "topic": "两项式", "note": "独立权利要求含前序与特征部分(\"characterised in that\")"}
+      ],
+      "responseFormat": "Letter of Reply + 修改权利要求（含 marked-up）+ 必要时 Auxiliary Requests（辅助请求）；按 Art. 94(3) Communication 逐项答复。",
+      "adaptation": "按 EPO problem-solution approach 组织：以审查员选定的最接近现有技术为起点，重述/修正客观技术问题，论证无技术启示；权利要求解释参引说明书(G1/24)，避免孤立提取特征(G2/21)；必要时分层提交辅助请求。",
+      "deadline": "Art. 94(3) 答复一般 4 个月（可延 2 个月）；Rule 71(3) 授权文本确认 3 个月。",
+      "evidenceRules": "补交实验数据须与原始公开技术效果关联（G2/21、T 1329/04）；公知常识须举证（T 766/91）。"
+    },
+    "PCT": {
+      "label": "PCT / WIPO",
+      "authority": "PCT 条约与实施细则、ISRP 国际检索与书面意见指南",
+      "statutes": [
+        {"code": "PCT Art. 33", "topic": "相关现有技术", "note": "国际申请日之前全球以书面方式公开、有助于判断新颖性/创造性的全部内容"},
+        {"code": "PCT Art. 6", "topic": "权利要求", "note": "清楚、简明并以说明书充分支持"},
+        {"code": "PCT Art. 27(2)/Art. 35(2)", "topic": "国际公布与国家阶段", "note": "进入国家阶段译文须与原文一致，修改不得超范围(Art. 19/Art. 34)"},
+        {"code": "PCT Rule 43bis", "topic": "书面意见", "note": "WO-ISA 对新颖性/创造性/工业实用性/清楚支持与单一性的初步意见"}
+      ],
+      "responseFormat": "答复 Written Opinion (WO-ISA) 时可提交修改页(Art. 19 修改权利要求 / Art. 34 修改说明书权项摘要)与意见陈述；进入国家阶段前作译文一致性核对。",
+      "adaptation": "视作后续国家阶段审查的前置预演：按 ISR/WO-ISA 的 X/Y/A 分类逐项核对，修改须同时满足 Art. 19/34 时限与不超范围；提示各国家阶段译文与修改一致性风险。",
+      "deadline": "Art. 19 修改自 ISR 传送起 2 个月或 16 个月(取较晚)；Art. 34 修改自 WO-ISA 传送起 2 个月；国家阶段 30 个月。",
+      "evidenceRules": "X/Y/A 类别仅作初步意见，不具约束力；应以进入国国家法律为准复核。"
+    },
+    "JP": {
+      "label": "日本 JPO",
+      "authority": "特许法、特许法实施细则、审查基准",
+      "statutes": [
+        {"code": "特许法第29条第1款", "topic": "新颖性", "note": "对比文件单独比对，含日本国内外公开与公知"},
+        {"code": "特许法第29条第2款", "topic": "创造性(進歩性)", "note": "基于现有技术，结合动机、 advantageous effect 与 affirmative 举证"},
+        {"code": "特许法第36条", "topic": "记载与明确", "note": "发明详细说明须使本领域技术人员可实施，权利要求须明确且记载必要事项"},
+        {"code": "特许法第31条", "topic": "单一性", "note": "一个发明构思"},
+        {"code": "特许法第17条の2", "topic": "补正与超范围", "note": "补正不得超出原说明书及权利要求书记载范围"}
+      ],
+      "responseFormat": "意見書 + 補正書（权利要求/说明书替换页，标注修订）；逐项对应拒絶理由通知書的引用条文与对比文件。",
+      "adaptation": "按 JPO 审查基准组织：先核对对比文件公开事实与区别点，再论证组合动机与有利效果；日中/中日译文核对权利要求记载范围与说明书支持，防止进入国家阶段译文超范围。",
+      "deadline": "拒絶理由通知書一般 3 个月（可请求延长 1 个月/2 个月，视情形）。",
+      "evidenceRules": "主张现有技术组合不显而易见时须具体说明技术规避/困难性或预料不到效果；补正依据须指明原记载处。"
+    },
+    "KR": {
+      "label": "韩国 KIPO",
+      "authority": "特许法、特许法实施细则、审查基准",
+      "statutes": [
+        {"code": "特许法第29条", "topic": "新颖性/创造性", "note": "对比文件单独比对与结合显而易见性判断"},
+        {"code": "特许法第42条", "topic": "权利要求", "note": "清楚简要并以说明书为依据"},
+        {"code": "特许法第43条", "topic": "公开充分", "note": "说明书须使本领域技术人员能够实施"},
+        {"code": "特许法第44条", "topic": "单一性"},
+        {"code": "特许法第47条", "topic": "补正超范围", "note": "补正不得超出原说明书及权利要求书记载范围"}
+      ],
+      "responseFormat": "의견서(意见书) + 보정서(补正书)；逐项对应 의견제출통지서 的引证法条与对比文件。",
+      "adaptation": "按 KIPO 审查基准逐项核对引证对比文件与区别特征，论证组合动机与效果，韩文译文与原文权利要求范围保持一致。",
+      "deadline": "의견제출통지서 一般 3 个月（可申请延长）。",
+      "evidenceRules": "补正依据须指明原说明书/权利要求书出处；主张创造性须对应技术效果证据。"
+    }
+  },
+  "priorArtCategories": {
+    "X": "单独影响新颖性或创造性的文件",
+    "Y": "与另一篇或多篇文件结合影响创造性的文件",
+    "A": "反映一般现有技术水平、不影响新颖性/创造性的背景文件",
+    "E": "在先申请但在申请日后公布、仅用于新颖性判断的文件",
+    "L": "因其他原因引用的文件（如优先权存疑）"
+  }
+}

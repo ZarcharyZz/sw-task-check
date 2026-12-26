@@ -6,6 +6,7 @@ const state = {
   settings: null,
   tasks: [],
   reviews: [],
+  activeCategory: '申请文件审核',
   selectedFiles: [],
   progressTimer: null,
   casesTimer: null,
@@ -61,6 +62,7 @@ async function api(url, options = {}) {
     if (!response.ok) {
       const err = new Error(data.error || `请求失败（${response.status}）`);
       err.code = data.code;
+      err.status = response.status;
       err.data = data;
       if (data.code === 'MUST_CHANGE_PASSWORD') showForcePassword();
       throw err;
@@ -311,6 +313,7 @@ function showApp() {
   const isAdmin = state.user.role === 'super_admin';
   $('[data-view="admin"]').hidden = !isAdmin;
   $('[data-view="reviews"]').hidden = !['verifier', 'super_admin'].includes(state.user.role);
+  setupWorkbench('application');
   loadDashboard();
   loadNotifications();
   loadCases();
@@ -318,14 +321,65 @@ function showApp() {
   if (state.user.role === 'verifier' || isAdmin) loadReviews();
 }
 
+// 四类独立审核工作台配置（侧边栏独立标签）
+const WORKFLOW_VIEWS = {
+  application: {
+    category: '申请文件审核', title: '申请文件审核',
+    guide: '先区分拟递交专利局并选定适用法规；形式问题必审（报告中逐项列出），再审查实质问题（清楚/支持/公开充分/单一性/新颖性创造性风险）。启动前先核查上传资料与事项匹配度。',
+    fields: [
+      { key: 'jurisdiction', label: '拟递交专利局', type: 'select', options: ['CN', 'US', 'EP', 'PCT', 'JP', 'KR'], labels: { CN: '中国 CNIPA', US: '美国 USPTO', EP: '欧洲 EPO', PCT: 'PCT/WIPO', JP: '日本 JPO', KR: '韩国 KIPO' }, required: true },
+      { key: 'appType', label: '申请类型', type: 'select', options: ['发明专利', '实用新型', '外观设计', 'PCT进入国家阶段', '分案/继续申请'] },
+    ],
+  },
+  translation: {
+    category: '翻译审核', title: '翻译审核',
+    guide: '按「信达雅」审核：先确保准确（信），再通顺（达）、专业得体（雅）；对照子领域专业词库，形式问题必审（漏译/增译/术语与数值一致），再审查实质问题（技术含义与保护范围不偏移）。启动前先核查资料匹配度。',
+    fields: [
+      { key: 'sourceLang', label: '源语种', type: 'select', options: ['中文', '英文', '日文', '德文', '法文', '韩文'] },
+      { key: 'targetLang', label: '目标语种', type: 'select', options: ['英文', '中文', '日文', '德文', '法文', '韩文'] },
+      { key: 'subDomain', label: '子领域', type: 'select', options: ['生物医药', '化学/化合物', '高分子材料', '通信', '软件/计算机', '半导体/物理', '机械/工程', '能源', '环境', '标准必要专利', '法律/法域', '通用'] },
+    ],
+  },
+  response: {
+    category: '通知书答复审核', title: '通知书答复审核',
+    guide: '结合发文专利局法规，逐项把握通知书认定、引用对比文件、法条适用、规则理解与事实理由证据认定，并作适应该局的答复表述；形式问题必审，再审查实质答辩逻辑。启动前先核查资料匹配度。',
+    fields: [
+      { key: 'jurisdiction', label: '发文专利局', type: 'select', options: ['CN', 'US', 'EP', 'PCT', 'JP', 'KR'], labels: { CN: '中国 CNIPA', US: '美国 USPTO', EP: '欧洲 EPO', PCT: 'PCT/WIPO', JP: '日本 JPO', KR: '韩国 KIPO' }, required: true },
+      { key: 'noticeType', label: '通知书类型', type: 'select', options: ['审查意见通知书', '补正通知书', '驳回决定', 'Office Action', 'Communication Art.94(3)', 'Written Opinion / ISR', '拒絶理由通知書', '의견제출통지서'] },
+    ],
+  },
+  cases: {
+    category: '其他', title: '其他事项',
+    guide: '通用递交前校验：主体信息一致、期限、缺件、格式签章；形式问题必审，再核查内容完整与前后一致。启动前先核查资料匹配度。',
+    fields: [],
+  },
+};
+
+function setupWorkbench(view) {
+  const cfg = WORKFLOW_VIEWS[view] || WORKFLOW_VIEWS.cases;
+  state.activeCategory = cfg.category;
+  state.activeWorkbenchView = view;
+  $('#caseFormTitle').textContent = `新建${cfg.title}`;
+  $('#caseListTitle').textContent = `我的${cfg.title}事项`;
+  $('#workflowGuide').textContent = cfg.guide;
+  $('#caseCategoryWrap').hidden = true;
+  $('#caseCategory').value = cfg.category;
+  $('#taskCategoryFilter').value = cfg.category;
+  $('#wfFields').innerHTML = cfg.fields.map((f) => {
+    const opts = f.options.map((o) => `<option value="${esc(o)}">${esc((f.labels && f.labels[o]) || o)}</option>`).join('');
+    return `<label>${esc(f.label)}${f.required ? ' *' : ''}<select data-wf="${esc(f.key)}" ${f.required ? 'required' : ''}>${opts}</select></label>`;
+  }).join('');
+}
+
 function switchView(view) {
-  $$('.view').forEach((el) => { el.hidden = el.id !== `view-${view}`; });
+  const showView = WORKFLOW_VIEWS[view] ? 'cases' : view;
+  $$('.view').forEach((el) => { el.hidden = el.id !== `view-${showView}`; });
   $$('#nav button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
-  const titles = { dashboard: '仪表盘', cases: '工作事项', tasks: '任务队列', reviews: '复核校验', graph: '图形翻译', history: '任务历史', kb: '知识库', admin: '系统管理', settings: '个人设置' };
+  const titles = { dashboard: '仪表盘', application: '申请文件审核', translation: '翻译审核', response: '通知书答复审核', cases: '其他事项', tasks: '任务队列', reviews: '复核校验', graph: '图形翻译', history: '任务历史', kb: '知识库', admin: '系统管理', settings: '个人设置' };
   $('#pageTitle').textContent = titles[view] || view;
   if (state.graphTimer && view !== 'graph') { clearInterval(state.graphTimer); state.graphTimer = null; }
   if (view === 'dashboard') loadDashboard();
-  if (view === 'cases') { loadCases(); startCasesPoll(); }
+  if (WORKFLOW_VIEWS[view]) { setupWorkbench(view); loadCases(); startCasesPoll(); }
   if (view === 'tasks') loadTasks();
   if (view === 'reviews') loadReviews();
   if (view === 'graph') { loadGraphJobs(); state.graphTimer = setInterval(loadGraphJobs, 5000); }
@@ -347,7 +401,8 @@ function caseProgressCell(c) {
 async function loadCases() {
   try {
     const data = await api('/api/cases?mine=true');
-    $('#caseTable').innerHTML = `<table><thead><tr><th>案号</th><th>分类</th><th>案件名称</th><th>申请人</th><th>任务数</th><th>事项进度</th><th>创建时间</th><th>结果输出</th><th>操作</th></tr></thead><tbody>${data.items.map((c) => {
+    const items = data.items.filter((c) => c.kind === 'graph' ? (state.activeWorkbenchView === 'graph') : (c.category === state.activeCategory));
+    $('#caseTable').innerHTML = `<table><thead><tr><th>案号</th><th>分类</th><th>案件名称</th><th>申请人</th><th>任务数</th><th>事项进度</th><th>创建时间</th><th>结果输出</th><th>操作</th></tr></thead><tbody>${items.map((c) => {
       const isGraph = c.kind === 'graph';
       const outputs = isGraph
         ? (c.outputs || []).map((o) => `<a href="/api/graph-translations/${encodeURIComponent(c.id)}/file?name=${encodeURIComponent('final/' + o.name)}" target="_blank" rel="noopener">${esc(o.name)}</a>`).join('<br>')
@@ -1076,14 +1131,44 @@ function setupCaseFields() {
 function collectedFields() {
   const fields = {};
   $$('[data-field]').forEach((input) => { fields[input.dataset.field] = input.value.trim(); });
+  $$('[data-wf]').forEach((input) => { fields[input.dataset.wf] = input.value.trim(); });
   return fields;
+}
+
+// 资料-事项匹配度核查：发现不符则提示并终止，引导转到正确事项流程
+async function runIntakeCheck(body) {
+  const result = await api('/api/intake/check', {
+    method: 'POST', body: { category: body.category, files: body.files, fields: body.fields }, timeoutMs: 120000,
+  });
+  if (result.matched) return true;
+  const catToView = { '申请文件审核': 'application', '翻译审核': 'translation', '通知书答复审核': 'response', '其他': 'cases' };
+  const suggested = result.suggestedCategory;
+  const suggestedView = catToView[suggested];
+  const reasonsHtml = (result.reasons || []).map((r) => `<div>• ${esc(r)}</div>`).join('');
+  const bodyHtml = `<div class="alert-box"><div class="alert-icon"><span>!</span></div><div>
+    <p>所选事项：<strong>${esc(body.category)}</strong>，但上传资料与当前事项<strong>不匹配</strong>，已<strong>终止创建</strong>。</p>
+    <div class="muted" style="display:grid;gap:4px;margin:8px 0">${reasonsHtml}</div>
+    ${suggested && suggested !== body.category ? `<p>系统建议：转到<strong>「${esc(suggested)}」</strong>工作流处理。</p>` : '<p>请人工核对文件类型与真正需要做的事项后再提交。</p>'}
+  </div></div>`;
+  const buttons = [{ label: '返回修改', onClick: closeModal }];
+  if (suggestedView && suggested !== body.category) {
+    buttons.push({ label: `转到「${suggested}」流程`, primary: true, onClick: () => {
+      closeModal();
+      switchView(suggestedView);
+      toast(`已转到「${suggested}」流程，已选文件与解析信息已保留，请核对后创建`);
+    } });
+  } else {
+    buttons.push({ label: '知道了', primary: true, onClick: closeModal });
+  }
+  openModal('资料与事项不匹配 · 已终止', bodyHtml, buttons, { small: false });
+  return false;
 }
 
 async function createCase() {
   const files = state.selectedFiles;
   if (!files.length) throw new Error('请先上传文件');
   const body = {
-    category: $('#caseCategory').value,
+    category: state.activeCategory,
     fields: collectedFields(),
     customerDeadline: $('#customerDeadline').value || null,
     internalDeadline: $('#internalDeadline').value || null,
@@ -1098,6 +1183,7 @@ async function createCase() {
   }
   const confirmBody = `<div><strong>案号：</strong>${esc(body.fields.caseNo)}</div>
     <div><strong>分类：</strong>${esc(body.category)}</div>
+    ${Object.entries(body.fields).filter(([k]) => !['caseNo', 'applicant', 'agent', 'title', 'summary'].includes(k)).map(([k, v]) => v ? `<div><strong>${esc(k)}：</strong>${esc(v)}</div>` : '').join('')}
     <div><strong>申请人：</strong>${esc(body.fields.applicant || '—')}</div>
     <div><strong>代理人：</strong>${esc(body.fields.agent || '—')}</div>
     <div><strong>案件名称：</strong>${esc(body.fields.title || '—')}</div>
@@ -1105,10 +1191,10 @@ async function createCase() {
     <div><strong>内部期限：</strong>${fmtDate(body.internalDeadline)}</div>
     <div><strong>官方期限：</strong>${fmtDate(body.officialDeadline)}</div>
     <div><strong>文件：</strong>${files.map((f) => esc(f.name)).join('、')}</div>
-    <div class="muted">确认后将正式建立工作事项和任务，并分配审核员、发送提醒。</div>`;
+    <div class="muted">下一步将先核查上传资料与「${esc(body.category)}」的匹配度，确认无误后再正式建立工作事项和任务。</div>`;
   openModal('最终确认', confirmBody, [
     { label: '返回修改', onClick: closeModal },
-    { label: '下一步：选择模型', primary: true, onClick: () => showModelChoice(body) },
+    { label: '下一步：核查资料匹配度', primary: true, onClick: () => runIntakeCheck(body).then((ok) => { if (ok) showModelChoice(body); }).catch((err) => toast(err.message, true)) },
   ]);
 }
 
@@ -1342,7 +1428,15 @@ async function showModelChoice(body) {
           </div></div>`,
           [{ label: '知道了，查看任务', primary: true, onClick: () => { closeModal(); openDetail(); } }], { small: true });
       } else openDetail();
-    } catch (err) { toast(err.message, true); }
+    } catch (err) {
+      if (err.status === 409 && err.data?.mismatch) {
+        openModal('资料与事项不匹配 · 已终止', `<div class="alert-box"><div class="alert-icon"><span>!</span></div><div>
+          <p>${esc(err.message)}</p>
+          <div class="muted" style="display:grid;gap:4px;margin:8px 0">${(err.data.mismatch.reasons || []).map((r) => `<div>• ${esc(r)}</div>`).join('')}</div>
+          ${err.data.mismatch.suggestedCategory ? `<p>建议转到「${esc(err.data.mismatch.suggestedCategory)}」流程。</p>` : ''}
+        </div></div>`, [{ label: '知道了', primary: true, onClick: closeModal }]);
+      } else toast(err.message, true);
+    }
   };
   // 用新内容重开弹窗（带正确的按钮绑定）
   openModal('选择审核模型', html, [

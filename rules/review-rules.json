@@ -1,6 +1,6 @@
 {
-  "version": "0.5.0",
-  "updated": "2026-12-19",
+  "version": "0.6.0",
+  "updated": "2026-12-27",
   "tiers": {
     "L1": "确定性脚本 + 所有本地模型（含 9B）：形式表达、章节缺件、编号连续、禁用词、摘要/字数、附图与公式清单、术语与标记前后一致",
     "L2": "14B 及以上：权利要求引用与 '所述' 引出、说明书支持与充分公开、清楚完整、因果对应、领域基础项",
@@ -380,6 +380,21 @@
           "id": "CN09",
           "tier": "L2",
           "text": "AI/大数据算法伦理与公开（局令84号 二部九章6）：须写明模型结构、模块连接、训练步骤、输入输出与场景融合；数据采集/标签管理/推荐决策不得违反法律、社会公德或妨害公共利益（专利法第5条第1款）。"
+        },
+        {
+          "id": "CN10",
+          "tier": 1,
+          "text": "形式必审：说明书五部分(技术领域/背景技术/发明内容/附图说明/具体实施方式)齐全，摘要含标点≤300字且无商业宣传语，权利要求编号连续、仅结尾一个句号、禁用词与“所述”在先引出，附图标记全文一致。"
+        },
+        {
+          "id": "CN11",
+          "tier": 2,
+          "text": "实质审查：依《专利法》第22条核查新颖性/创造性/实用性风险；第26条第3款公开充分(可实施)、第4款权利要求以说明书为依据且清楚简要；第31条单一性；第33条修改不超范围。"
+        },
+        {
+          "id": "CN12",
+          "tier": 3,
+          "text": "实质审查：独立权利要求包含解决技术问题必要技术特征；从属权利要求进一步限定；技术效果与技术问题闭环；实施例数据支撑权项数值范围，禁止补交数据支撑原说明书未载效果。"
         }
       ]
     },
@@ -436,6 +451,21 @@
           "id": "US09",
           "tier": "L2",
           "text": "§112(f)/功能性限定与 configured to（Williamson 2015、Noah Systems 2012、In re Blue Buffalo 2026）：means/module/unit 须有算法支撑；“configured to”无说明书窄化定义时被宽读为 capable of。"
+        },
+        {
+          "id": "US10",
+          "tier": 1,
+          "text": "形式必审：37 CFR 1.72(b) Abstract≤150 words；37 CFR 1.75 每项权利要求单一句号、编号连续、正确引用；37 CFR 1.84 附图标记一致；无 improper multiple dependent claim 引用另一多项从属。"
+        },
+        {
+          "id": "US11",
+          "tier": 2,
+          "text": "实质审查：35 U.S.C. §112(a) written description & enablement（全范围可实现，Amgen）、§112(b) definiteness（避免 about/substantially 等相对术语致 indefinite）、§101 主题适格性（Alice/Mayo）。"
+        },
+        {
+          "id": "US12",
+          "tier": 3,
+          "text": "实质审查：§102 新颖性与 §103 显而易见性（KSR、Graham 框架）；单主体撰写防分体侵权；configured to 按宽读 capable of 解释；属权利要求须有代表性物种支撑。"
         }
       ]
     },
@@ -486,6 +516,21 @@
           "id": "EP08",
           "tier": "L3",
           "text": "标准版本锚定与梯度从权（Rule 111(2)；T 0728/26、T 312/21）：引用 3GPP/ETSI 须锚定可明确辨识的版本号与客观特征；初稿即铺设细粒度从权，勿指望异议/上诉阶段补组合。"
+        },
+        {
+          "id": "EP10",
+          "tier": 1,
+          "text": "形式必审：Rule 43(1) 两项式独立权利要求(前序+特征部分，其中特征)；Rule 47 摘要≤150词；权利要求引用与编号、附图标记一致；说明书须含 Art.83 充分公开。"
+        },
+        {
+          "id": "EP11",
+          "tier": 2,
+          "text": "实质审查：Art.84 清楚、简明、以说明书为依据；Art.83 充分公开；Art.54 新颖性逐特征比对；Art.56 创造性按 problem-solution approach（最接近现有技术→客观技术问题→显而易见性）。"
+        },
+        {
+          "id": "EP12",
+          "tier": 3,
+          "text": "实质审查：Art.123(2) 修改不超范围、Art.123(3) 不得扩大保护范围；权利要求解释参引说明书（G1/24）；禁孤立提取特征（G2/21）；制备方法权利要求与产物-by-process 的可专利性。"
         }
       ]
     },
@@ -505,6 +550,16 @@
           "id": "PCT02",
           "tier": "L2",
           "text": "PCT Rule 33：相关现有技术为国际申请日之前全球以书面方式公开、有助于判断新颖性/创造性的全部内容；检索以权利要求为基础并参考说明书附图。"
+        },
+        {
+          "id": "PCT03",
+          "tier": 1,
+          "text": "形式必审：PCT Rule 5 说明书、Rule 8 摘要、Rule 11 附图形式；权利要求编号连续、引用正确、摘要与附图标记一致；国际申请须含规定委托书/序列表等附件。"
+        },
+        {
+          "id": "PCT04",
+          "tier": 2,
+          "text": "实质/检索核查：Art.33 相关现有技术；Art.6 权利要求清楚简明并以说明书支持；国际检索报告(ISR)/书面意见(WO-ISA)引用的 X/Y/A 类文件与新颖性/创造性/工业实用性(Art.27(2))风险。"
         }
       ]
     },
@@ -523,6 +578,31 @@
           "id": "JP02",
           "tier": "L3",
           "text": "日申请译文进入中国国家阶段时，核对原文与译文在进入日提交的文本一致性及修改超范围风险。"
+        },
+        {
+          "id": "JP03",
+          "tier": 1,
+          "text": "形式必审：权利要求书记载形式、段落编号、附图标记与说明书一致；摘要(要約書)字数与格式；日中/中日译文权利要求记载范围与说明书支持一致。"
+        },
+        {
+          "id": "JP04",
+          "tier": 2,
+          "text": "实质审查：特许法第29条新颖性/创造性(進歩性)、第36条记载充分与明确、第31条单一性；进入国家阶段的译文与原文一致性及修改超范围(第17条の2)风险。"
+        }
+      ]
+    },
+    "KR": {
+      "label": "韩国 KIPO",
+      "rules": [
+        {
+          "id": "KR01",
+          "tier": 1,
+          "text": "形式必审：说明书五部分结构、摘要字数、权利要求编号连续与引用正确、附图标记全文一致；韩文译文与原文对应。"
+        },
+        {
+          "id": "KR02",
+          "tier": 2,
+          "text": "实质审查：特许法第29条新颖性/创造性、第42条权利要求清楚简要并以说明书为依据、第43条公开充分、第44条单一性；审查意见对应法条适用。"
         }
       ]
     }
@@ -915,6 +995,92 @@
       "分体侵权": "divided infringement",
       "标准版本": "standard version / release",
       "贡献特征": "contributing feature"
+    },
+    "polymer": {
+      "聚合物": "polymer",
+      "共聚物": "copolymer",
+      "单体": "monomer",
+      "交联": "crosslinking",
+      "玻璃化转变温度": "glass transition temperature",
+      "分子量分布": "molecular weight distribution",
+      "嵌段": "block",
+      "接枝": "graft",
+      "增塑剂": "plasticizer",
+      "固化": "curing"
+    },
+    "software": {
+      "计算机可读存储介质": "computer-readable storage medium",
+      "处理器": "processor",
+      "存储器": "memory",
+      "模块": "module",
+      "算法": "algorithm",
+      "神经网络": "neural network",
+      "特征向量": "feature vector",
+      "训练集": "training set",
+      "损失函数": "loss function",
+      "用户界面": "user interface"
+    },
+    "semiconductor": {
+      "半导体": "semiconductor",
+      "晶圆": "wafer",
+      "衬底": "substrate",
+      "掺杂": "doping",
+      "栅极": "gate",
+      "源极": "source",
+      "漏极": "drain",
+      "沟道": "channel",
+      "绝缘层": "insulating layer",
+      "沉积": "deposition"
+    },
+    "mechanical": {
+      "传动": "transmission",
+      "轴承": "bearing",
+      "密封": "sealing",
+      "活塞": "piston",
+      "阀": "valve",
+      "壳体": "housing",
+      "连接件": "connector",
+      "弹性件": "elastic member",
+      "驱动机构": "driving mechanism",
+      "限位": "limiting"
+    },
+    "energy": {
+      "电池": "battery",
+      "电极": "electrode",
+      "电解质": "electrolyte",
+      "隔膜": "separator",
+      "充电": "charging",
+      "放电": "discharging",
+      "能量密度": "energy density",
+      "循环寿命": "cycle life",
+      "光伏": "photovoltaic",
+      "燃料电池": "fuel cell"
+    },
+    "environment": {
+      "废水": "wastewater",
+      "吸附": "adsorption",
+      "催化": "catalysis",
+      "降解": "degradation",
+      "污染物": "pollutant",
+      "排放": "emission",
+      "净化": "purification",
+      "过滤器": "filter",
+      "污泥": "sludge",
+      "重金属": "heavy metal"
+    },
+    "legal": {
+      "审查意见通知书": "office action",
+      "对比文件": "cited document",
+      "创造性": "inventive step",
+      "新颖性": "novelty",
+      "清楚": "clarity",
+      "支持": "support",
+      "充分公开": "sufficiency of disclosure",
+      "修改超范围": "added matter",
+      "意见陈述书": "response / observation",
+      "权利要求": "claims",
+      "驳回决定": "rejection decision",
+      "复审": "appeal"
     }
   },
   "modelRouting": {
@@ -1002,5 +1168,91 @@
     "有交底材料": "核对发明点/参数/实施例/对比例是否全入权项与说明书，列遗漏差异清单",
     "无交底材料": "内部一致性核查(摘要/权项/发明内容/实施例/表格/附图/批注)，列需补充确认的数据清单",
     "数值与数据核验": "凡权项含PK/维持时间/浓度阈值，须与说明书表格逐点核对并做内部自洽验算(均值±SD/%CV、Kel≈ln2/t1/2、t=0基线、BLOQ处理)；矛盾记P0并注明统计口径待临床确认"
+  },
+  "workflowProfiles": {
+    "申请文件审核": {
+      "formMandatory": true,
+      "formChecks": [
+        "说明书五部分齐全",
+        "摘要字数与宣传语",
+        "权利要求编号/句号/引用/禁用词",
+        "“所述”在先引出",
+        "附图标记与附图一致",
+        "公式/分子式/序列表规范",
+        "主体信息与签章",
+        "术语全文一致"
+      ],
+      "substantiveChecks": [
+        "清楚完整",
+        "说明书支持",
+        "公开充分",
+        "单一性",
+        "必要技术特征",
+        "新颖性/创造性风险",
+        "修改不超范围",
+        "数值与实施例数据自洽"
+      ],
+      "jurisdictionRequired": true,
+      "basis": "以拟递交专利局的审查指南/专利法为准，先清零形式问题，再做实质审查"
+    },
+    "翻译审核": {
+      "formMandatory": true,
+      "formChecks": [
+        "漏译/增译",
+        "术语一致性(对照词库)",
+        "数值/单位/编号/附图标记一致",
+        "法条与文献引用一致",
+        "语法/拼写/标点",
+        "权利要求编号与引用",
+        "双语段落对应",
+        "目标语言书写规范"
+      ],
+      "substantiveChecks": [
+        "信：技术含义与保护范围不偏移",
+        "达：符合目标专利局行文习惯",
+        "雅：术语专业得体",
+        "权利要求特征逐项对应",
+        "法律术语等效",
+        "否定词/范围限定词准确"
+      ],
+      "subDomainRequired": true,
+      "basis": "信达雅，先确保准确(信)，再通顺(达)与专业(雅)；严格对照子领域词库"
+    },
+    "通知书答复审核": {
+      "formMandatory": true,
+      "formChecks": [
+        "通知书编号/发文日/法条引用齐备",
+        "答复期限与费用",
+        "对比文件编号与类别(X/Y/A)",
+        "权利要求修改标记与对照",
+        "意见陈述书格式与签章",
+        "答复文件与通知书法域一致"
+      ],
+      "substantiveChecks": [
+        "通知书认定与法条适用",
+        "对比文件公开内容与技术特征比对",
+        "最接近现有技术与区别特征",
+        "客观技术问题与三步法/问题-解决方案",
+        "创造性/新颖性答辩逻辑",
+        "事实理由证据认定",
+        "修改不超范围与保护范围",
+        "适应该局的答复表述与策略"
+      ],
+      "jurisdictionRequired": true,
+      "basis": "结合发文专利局法规，逐项把握通知书、对比文件、法条适用、规则理解与事实证据认定，并作适应性表述"
+    },
+    "其他": {
+      "formMandatory": true,
+      "formChecks": [
+        "主体信息一致",
+        "期限",
+        "缺件",
+        "格式与签章"
+      ],
+      "substantiveChecks": [
+        "内容完整与前后一致"
+      ],
+      "basis": "通用形式与实质核查"
+    }
   }
 }

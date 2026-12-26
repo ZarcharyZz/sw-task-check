@@ -100,6 +100,38 @@ if d.get("glossaryCheck"):
     if g.get("suggestedResources"):
         kv("建议补充的专业词库资源", "；".join(g["suggestedResources"]))
 
+if d.get("workflowBasis"):
+    h("子工作流审查依据")
+    para(d["workflowBasis"])
+
+ji = d.get("jurisdictionInfo")
+if ji:
+    h("适用专利局法规与适应性表述")
+    kv("专利局", ji.get("label", ""))
+    kv("法规依据", ji.get("authority", ""))
+    if ji.get("statutes"):
+        kv("主要法条", "；".join(f"{s.get('code','')}({s.get('topic','')})" for s in ji["statutes"][:12]))
+    if ji.get("responseFormat"):
+        kv("答复文件格式", ji["responseFormat"])
+    if ji.get("adaptation"):
+        kv("适应性表述要点", ji["adaptation"])
+    if ji.get("deadline"):
+        kv("答复期限", ji["deadline"])
+    if ji.get("evidenceRules"):
+        kv("证据认定规则", ji["evidenceRules"])
+
+h("形式问题审查（必审）")
+para("形式问题为各子工作流必审项，须逐项给出结论；即使未发现问题也须明确写明已核查。", bold=True)
+form_conclusions = d.get("formConclusions") or []
+if d.get("formChecklist"):
+    for idx, item in enumerate(d["formChecklist"], 1):
+        hit = next((c for c in form_conclusions if c.get("item") == item), None)
+        status = hit.get("status", "已核查") if hit else "已核查"
+        detail = hit.get("detail", "") if hit else ""
+        para(f"{idx}. {item} —— {status}" + (f"（{detail}）" if detail else ""))
+if d.get("formConclusion"):
+    kv("形式审查逐项结论", d["formConclusion"])
+
 h("交叉检验结论")
 kv("交叉状态", d.get("crossCheckStatus"))
 for line in d.get("differences") or []:
@@ -109,15 +141,20 @@ if d.get("localSummary"):
 if d.get("crossSummary"):
     kv("复核意见", d["crossSummary"])
 
-h("问题清单")
 issues = d.get("issues") or []
-if issues:
+formal_issues = [i for i in issues if i.get("checkType") == "形式问题" or i.get("category") == "形式表达"]
+substantive_issues = [i for i in issues if i not in formal_issues]
+
+def _write_issue_table(rows):
+    if not rows:
+        para("未发现命中问题。")
+        return
     table = doc.add_table(rows=1, cols=5)
     table.style = "Light Grid Accent 1"
     hdr = table.rows[0].cells
     for c, t in zip(hdr, ["规则", "等级", "来源/确认", "位置", "问题描述"]):
         c.text = t
-    for i in issues[:80]:
+    for i in rows[:80]:
         cells = table.add_row().cells
         cells[0].text = str(i.get("ruleId", ""))
         cells[1].text = str(i.get("severity", ""))
@@ -126,8 +163,11 @@ if issues:
         cells[4].text = str(i.get("description", ""))
         if i.get("evidence"):
             cells[4].text += f"\n证据：{str(i['evidence'])[:120]}"
-else:
-    para("未发现命中问题。")
+
+h("形式问题清单")
+_write_issue_table(formal_issues)
+h("实质问题清单")
+_write_issue_table(substantive_issues)
 
 h("说明与边界")
 bullets(d.get("notes") or [

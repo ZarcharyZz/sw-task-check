@@ -25,6 +25,7 @@ const AUDIT_GENESIS = '000000000000000000000000000000000000000000000000000000000
 
 const PORT = Number(process.env.SW_PORT || 8088);
 const reviewRules = require('./review-rules');
+const workflowRules = require('./workflow-rules');
 const techGlossary = require('./tech-glossary');
 const knowledgeBase = require('./knowledge-base');
 const updateChecker = require('./update-checker');
@@ -1045,6 +1046,37 @@ function runPatentChecks(text, jurisdiction, domain) {
   });
 }
 
+// 翻译审核 / 通知书答复审核 的确定性形式核查
+function runWorkflowChecks(text, category, jurisdiction) {
+  return new Promise((resolve) => {
+    const tmpDir = path.join(UPLOADS_DIR, '.parse-tmp');
+    fs.mkdirSync(tmpDir, { recursive: true });
+    const id = uid('wchk');
+    const inFile = path.join(tmpDir, `${id}.txt`);
+    const outFile = path.join(tmpDir, `${id}.json`);
+    fs.writeFileSync(inFile, text, 'utf8');
+    const py = spawn(PYTHON_BIN, [
+      path.join(APP_DIR, 'workflow_checks.py'), inFile,
+      category || '其他', jurisdiction || 'CN', outFile,
+    ], { cwd: APP_DIR, windowsHide: true });
+    let stderr = '';
+    py.stderr.on('data', (c) => { stderr += c.toString(); });
+    py.on('close', (code) => {
+      try {
+        const result = JSON.parse(fs.readFileSync(outFile, 'utf8'));
+        resolve(result);
+      } catch (_) {
+        log('ERROR', `workflow_checks failed (code ${code}): ${stderr.slice(0, 300)}`);
+        resolve({ issues: [], formConclusions: [], stats: {}, error: stderr.slice(0, 300) });
+      } finally {
+        try { fs.unlinkSync(inFile); } catch (_) { /* ignore */ }
+        try { fs.unlinkSync(outFile); } catch (_) { /* ignore */ }
+      }
+    });
+    py.on('error', (err) => resolve({ issues: [], formConclusions: [], stats: {}, error: err.message }));
+  });
+}
+
 function jsonFromText(text) {
   if (!text) return null;
   const cleaned = text.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
@@ -1398,8 +1430,6 @@ async function unloadIdleModels() {
   } catch (_) { /* Ollama 不可用时忽略 */ }
 }
 
-const REVIEW_PROMPT = (category) => `你是中国知识产权案件递交前校验专家。请针对审核类型【${category}】审查文件内容，重点检查：主体信息一致性、期限与官方要求、明显缺件、格式与签字盖章、翻译与原文一致性、答复要点完整性。\n只输出严格 JSON：\n{"result":"通过|需修改|不通过|无法判断","issues":[{"type":"","description":"","severity":"高|中|低"}],"summary":""}\n若无法从文本判断，result 用“无法判断”。不要编造事实。\n\n文件内容：`;
-
 // 涉外新申请撰写/翻译质量规则提示词（形式错误优先，再深度审核）
 // 从知识库读取 foreign=true 的已通过规则，按 priority 排序，分「形式错误层」和「深度审核层」。
 function buildForeignRulesPrompt(category) {
@@ -1503,7 +1533,10 @@ async function runAutoReview(taskId, options = {}) {
   }
   const combined = texts.join('\n\n').slice(0, 40000) || `案件信息：${JSON.stringify(caseObj.fields || {})}`;
   const detectedDomain = reviewRules.detectDomain(combined);
-  const jurisdiction = reviewRules.detectJurisdiction(combined, caseObj.fields);
+  // 拟递交/发文专利局：用户在表单中明确指定的优先，否则按文本特征识别
+  const validJur = { CN: 1, US: 1, EP: 1, PCT: 1, JP: 1, KR: 1 };
+  const explicitJur = String(caseObj.fields?.jurisdiction || task.jurisdiction || '').toUpperCase();
+  const jurisdiction = validJur[explicitJur] ? explicitJur : reviewRules.detectJurisdiction(combined, caseObj.fields);
   const route = reviewRules.chooseModels({
     category: task.category, domain: detectedDomain.domain,
     jurisdiction, settings: db.settings,
@@ -1581,29 +1614,53 @@ async function runAutoReview(taskId, options = {}) {
     }
   }
 
+  const isTranslation = task.category === '翻译审核' || task.category === '翻译校对';
+  const isResponse = task.category === '通知书答复审核';
+  const formChecklist = workflowRules.formChecklistFor(task.category);
+  const substantiveChecklist = workflowRules.substantiveChecklistFor(task.category);
+
+  // 确定性前置层（形式问题必审 + 可核实事实锚点），三类子工作流全部执行
   let deterministic = null;
-  let prompt;
-  const foreignPrompt = buildForeignRulesPrompt(task.category);
   if (isApplication) {
-    // Deterministic layer first: form, clarity, consistency, expression recognition.
     deterministic = await runPatentChecks(combined, jurisdiction, detectedDomain.domain);
-    prompt = REVIEW_PROMPT(task.category) + foreignPrompt + reviewRules.buildApplicationPrompt({
-      domain: detectedDomain.domain, jurisdiction, tier: route.tier,
-    }, deterministic, deterministic.expressionInventory) +
-      (isApplication
-        ? '（以下为按摘要/权利要求书/附图说明优先抽取的节选，非全文；全文形式表达、清楚完整与前后一致已由确定性层覆盖，请勿将节选截断误判为缺件或内容不完整）\n' + reviewWindow(combined, maxChars)
-        : combined.slice(0, maxChars));
   } else {
-    const rulePrompt = reviewRules.buildRulePrompt({
-      domain: detectedDomain.domain, jurisdiction,
-      tier: route.tier, includeGlossary: task.category === '翻译审核',
-    });
-    let glossarySection = '';
-    if (glossaryCheck) {
-      glossarySection = `\n【技术领域与本地词库】${glossaryCheck.domainLabel}；命中术语：${(glossaryCheck.matchedTerms || []).slice(0, 25).join('、') || '无'}；请优先保持这些术语的中英一致译法。\n`;
-    }
-    prompt = REVIEW_PROMPT(task.category) + foreignPrompt + rulePrompt + glossarySection + '\n' + combined.slice(0, maxChars);
+    const wf = await runWorkflowChecks(combined, task.category, jurisdiction);
+    deterministic = {
+      issues: wf.issues || [],
+      formConclusions: wf.formConclusions || [],
+      stats: wf.stats || {},
+      expressionInventory: null,
+      error: wf.error || '',
+    };
   }
+  const detIssuesForPrompt = (deterministic?.issues || []).slice(0, 10)
+    .map((i) => `- [确定性/${i.ruleId || ''}/${i.checkType || '形式问题'}/${i.severity || ''}] ${String(i.description || '').slice(0, 110)}${i.evidence ? '｜证据:' + String(i.evidence).slice(0, 50) : ''}`)
+    .join('\n') || '- 无确定性命中';
+  // 结构化表达式清单（申请文件）附加到确定性摘要，避免重复长提示
+  const detSummary = isApplication && deterministic?.expressionInventory
+    ? detIssuesForPrompt + '\n' + reviewRules.compactExpression(deterministic.expressionInventory)
+    : detIssuesForPrompt;
+
+  // 子领域专业词库命中术语 + 领域词库对照
+  let glossaryTerms = [];
+  if (glossaryCheck) {
+    glossaryTerms = (glossaryCheck.matchedTerms || []).slice(0, 40);
+    const domainGlossary = reviewRules.glossaryFor(glossaryCheck.domain) || {};
+    for (const [zh, en] of Object.entries(domainGlossary)) {
+      if (glossaryTerms.length >= 40) break;
+      glossaryTerms.push(`${zh}=${en}`);
+    }
+  }
+
+  // 三类子工作流差异化提示词：形式必审 + 实质审查 + 法域/信达雅/通知书答复法规
+  // 叠加知识库已审核涉外规则（foreign=true），保留既有规则资产
+  const prompt = workflowRules.buildWorkflowPrompt({
+    category: task.category, jurisdiction, domain: detectedDomain.domain, tier: route.tier,
+    formChecklist, substantiveChecklist, glossaryTerms, deterministicSummary: detSummary,
+    extraRules: buildForeignRulesPrompt(task.category),
+  }) + (isApplication
+    ? '（以下为按摘要/权利要求书/附图说明优先抽取的节选，非全文；全文形式表达、清楚完整与前后一致已由确定性层覆盖，请勿将节选截断误判为缺件或内容不完整）\n' + reviewWindow(combined, maxChars)
+    : combined.slice(0, maxChars));
   // 再次执行：把原始文件（节选）+ 上一次审核结果一并交给新模型复核
   if (isRecheck && prevReview) {
     const prevIssues = (prevReview.mergedIssues || []).slice(0, 12)
@@ -1631,7 +1688,8 @@ async function runAutoReview(taskId, options = {}) {
   const local = jsonFromText(localRaw) || { result: '无法判断', issues: [], summary: '主审模型未返回结构化结论' };
   // Focused review verifies the issue list instead of re-reading the full document:
   // smaller prompt, fewer tokens, no repeated long-context pass on 6GB VRAM.
-  const focusedCross = isApplication && String(db.settings.crossCheckMode || 'focused') !== 'full';
+  // 三类子工作流统一本地双模型交叉检验：聚焦问题清单核验，避免长上下文重复与案件材料外传
+  const focusedCross = String(db.settings.crossCheckMode || 'focused') !== 'full';
   const crossPrompt = focusedCross ? buildFocusedCrossPrompt(local, deterministic, jurisdiction) : prompt;
   const crossRaw = await ollamaGenerate(route.crossCheckModel, crossPrompt, true);
   const cross = jsonFromText(crossRaw) || { result: '无法判断', issues: [], summary: '复核模型未返回结构化结论' };
@@ -1643,28 +1701,17 @@ async function runAutoReview(taskId, options = {}) {
   const detIssues = deterministic?.issues || [];
   const detHigh = detIssues.filter((i) => i.severity === '高');
 
-  if (isApplication && cross.result === local.result) {
+  if (cross.result === local.result) {
     crossCheckStatus = 'consistent';
     finalResult = local.result;
     if (detHigh.length && finalResult === '通过') {
       finalResult = '需修改';
       differences.push(`确定性校验命中 ${detHigh.length} 项高风险，自动降级为需修改`);
     }
-  } else if (isApplication) {
+  } else {
     crossCheckStatus = 'conflict';
     finalResult = '需人工复核';
     differences.push(`双模型结论不一致：主审(${route.analysisModel})=${local.result}，复核(${route.crossCheckModel})=${cross.result}`);
-  } else {
-    // non-application categories: optional online cross-check as before
-    const deep = await deepseekGenerate(prompt);
-    if (deep.available && deep.text) {
-      deepResult = jsonFromText(deep.text) || { result: '无法判断', issues: [], summary: '线上模型未返回结构化结论' };
-      crossCheckStatus = deepResult.result === local.result ? 'consistent' : 'conflict';
-      finalResult = crossCheckStatus === 'consistent' ? local.result : '需人工复核';
-      if (local.result !== deepResult.result) differences.push(`结论不一致：本地=${local.result}，线上=${deepResult.result}`);
-    } else {
-      differences.push('线上模型未配置或调用失败，仅采用本地双模型结论');
-    }
   }
   // Classify every issue by agreement level instead of blindly unioning both models.
   const normIssue = (i) => String(i?.description || '').replace(/[\s，。；、：:]/g, '').slice(0, 40);
@@ -1689,7 +1736,7 @@ async function runAutoReview(taskId, options = {}) {
   }
 
   // Optional online arbiter ONLY on conflict and when explicitly enabled (sensitive case data stays local by default).
-  if (isApplication && crossCheckStatus === 'conflict' && db.settings.onlineArbiterEnabled) {
+  if (crossCheckStatus === 'conflict' && db.settings.onlineArbiterEnabled) {
     const deep = await deepseekGenerate(prompt);
     if (deep.available && deep.text) {
       deepResult = jsonFromText(deep.text) || { result: '无法判断', issues: [], summary: '线上裁决未返回结构化结论' };
@@ -1720,6 +1767,11 @@ async function runAutoReview(taskId, options = {}) {
     crossCheck: cross,
     deepseek: deepResult,
     deterministic,
+    formChecklist,
+    substantiveChecklist,
+    formConclusions: deterministic?.formConclusions || [],
+    workflowBasis: workflowRules.profileBasis(task.category),
+    jurisdictionInfo: workflowRules.getOfficeActionRules().jurisdictions?.[jurisdiction] || null,
     expressionInventory: deterministic?.expressionInventory || null,
     mergedIssues,
     consensusIssues: consensus,
@@ -1777,6 +1829,12 @@ async function runAutoReview(taskId, options = {}) {
     differences,
     localSummary: String(local.summary || '').slice(0, 600),
     crossSummary: String(cross.summary || '').slice(0, 600),
+    formConclusion: String(local.formConclusion || '').slice(0, 800),
+    formChecklist,
+    substantiveChecklist,
+    formConclusions: deterministic?.formConclusions || [],
+    workflowBasis: workflowRules.profileBasis(task.category),
+    jurisdictionInfo: workflowRules.getOfficeActionRules().jurisdictions?.[jurisdiction] || null,
     issues: mergedIssues,
   });
   if (reportFile) {
@@ -2261,6 +2319,36 @@ async function handleApi(req, res, pathname, method) {
     return sendJson(res, 200, { ok: true });
   }
 
+  if (pathname === '/api/intake/check' && method === 'POST') {
+    const user = requireAuth(req, res);
+    if (!user) return;
+    const category = String(body.category || '');
+    const files = Array.isArray(body.files) ? body.files.filter((f) => f && f.dataUrl).slice(0, 20) : [];
+    if (!files.length) return sendJson(res, 400, { error: '请先选择或拖入文件' });
+    const tmpDir = path.join(UPLOADS_DIR, '.parse-tmp', uid('intake'));
+    fs.mkdirSync(tmpDir, { recursive: true });
+    const texts = [];
+    const fileNames = [];
+    for (const file of files) {
+      const name = safeFileName(file.name);
+      fileNames.push(file.name || name);
+      const match = String(file.dataUrl || '').match(/^data:[^;]*;base64,(.*)$/s);
+      if (!match) continue;
+      const filePath = path.join(tmpDir, name);
+      fs.writeFileSync(filePath, Buffer.from(match[1], 'base64'));
+      const extracted = await extractTextFromFile(filePath);
+      if (extracted.text) texts.push(extracted.text);
+    }
+    const combined = texts.join('\n\n').slice(0, 40000);
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    const matchResult = workflowRules.checkIntakeMatch({
+      category, text: combined, fileNames,
+      fields: body.fields && typeof body.fields === 'object' ? body.fields : {},
+    });
+    addAudit(user, 'intake_check', { category, matched: matchResult.matched, detected: matchResult.detectedCategory, suggested: matchResult.suggestedCategory });
+    return sendJson(res, 200, matchResult);
+  }
+
   if (pathname === '/api/parse' && method === 'POST') {
     const user = requireAuth(req, res);
     if (!user) return;
@@ -2286,6 +2374,8 @@ async function handleApi(req, res, pathname, method) {
     const caseDir = path.join(UPLOADS_DIR, caseId);
     fs.mkdirSync(caseDir, { recursive: true });
     const storedFiles = [];
+    const intakeTexts = [];
+    const intakeNames = [];
     for (const file of files) {
       const name = safeFileName(file.name);
       const match = String(file.dataUrl || '').match(/^data:[^;]*;base64,(.*)$/s);
@@ -2293,6 +2383,26 @@ async function handleApi(req, res, pathname, method) {
       const storedPath = path.join(caseDir, name);
       fs.writeFileSync(storedPath, Buffer.from(match[1], 'base64'));
       storedFiles.push({ id: uid('f'), name, size: fs.statSync(storedPath).size, storedPath });
+      intakeNames.push(file.name || name);
+      const extracted = await extractTextFromFile(storedPath);
+      if (extracted.text) intakeTexts.push(extracted.text);
+    }
+    // 启动正式任务前：核查上传资料与当前事项匹配度；若明确不符则终止并要求转正确流程
+    const matchResult = workflowRules.checkIntakeMatch({
+      category, text: intakeTexts.join('\n\n').slice(0, 40000), fileNames: intakeNames, fields,
+    });
+    if (!matchResult.matched && !body.intakeOverride) {
+      fs.rmSync(caseDir, { recursive: true, force: true });
+      addAudit(user, 'intake_blocked', { category, detected: matchResult.detectedCategory, suggested: matchResult.suggestedCategory, reasons: matchResult.reasons });
+      return sendJson(res, 409, {
+        error: '资料与所选事项不匹配，已终止创建',
+        mismatch: matchResult,
+      });
+    }
+    // 依据法域特征或用户指定补充 jurisdiction 字段
+    if (!fields.jurisdiction) fields.jurisdiction = matchResult.jurisdiction;
+    if (matchResult.jurisdictionConfidence === 'high' && matchResult.jurisdictionSource === '文本特征' && !body.jurisdictionLocked) {
+      fields.jurisdictionDetected = matchResult.jurisdiction;
     }
     const deadlines = {
       customer: body.customerDeadline || null,
@@ -2306,6 +2416,8 @@ async function handleApi(req, res, pathname, method) {
       ownerName: user.name,
       category,
       fields,
+      jurisdiction: fields.jurisdiction || '',
+      intakeMatch: matchResult,
       deadlines,
       remark: String(body.remark || '').slice(0, 2000),
       files: storedFiles.map(({ id, name, size }) => ({ id, name, size })),
@@ -2323,6 +2435,7 @@ async function handleApi(req, res, pathname, method) {
       caseNo,
       title: `${category}｜${fields.title || caseNo}`,
       category,
+      jurisdiction: fields.jurisdiction || '',
       ownerId: user.id,
       ownerName: user.name,
       assigneeId: assignee ? assignee.id : null,
