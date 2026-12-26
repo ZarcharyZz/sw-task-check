@@ -243,3 +243,13 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .model-opt .mo-name { font-weight: 600; display: block; }
 .model-opt .mo-note { display: block; margin-top: 2px; }
 .model-opt .mo-est { flex: none; color: var(--ink); font-size: 13px; text-align: right; }
+
+/* 案例集 */
+.filters { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.filters label { font-size: 12px; font-weight: 600; color: var(--muted); }
+.cl-highlight { padding: 6px 10px; margin: 6px 0; background: #f6f9ff; border: 1px solid #d9e4fb; border-radius: 8px; font-size: 13px; }
+.cl-content { max-height: 320px; overflow: auto; white-space: pre-wrap; background: #fafbfd; border: 1px solid var(--line); border-radius: 8px; padding: 12px; font-size: 12px; line-height: 1.7; }
+.cl-detail h4 { margin: 14px 0 6px; font-size: 14px; }
+.cl-import .dropzone { padding: 18px; }
+#view-case-library .bar-chart .bar-row:first-child { margin-top: 0; }
+#view-case-library hr { border: 0; border-top: 1px dashed var(--line); margin: 12px 0; }

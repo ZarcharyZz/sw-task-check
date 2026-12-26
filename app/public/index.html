@@ -40,6 +40,7 @@
         <button data-view="tasks">任务队列</button>
         <button data-view="reviews">复核校验</button>
         <button data-view="history">任务历史</button>
+        <button data-view="case-library">案例集</button>
         <button data-view="kb">知识库</button>
         <button data-view="admin">系统管理</button>
         <button data-view="settings">个人设置</button>
@@ -299,6 +300,44 @@
               <span id="auditVerifyResult" class="muted"></span>
             </div>
             <div id="auditChainList" class="table-wrap"></div>
+          </div>
+        </section>
+
+        <section id="view-case-library" class="view" hidden>
+          <div class="panel">
+            <div class="panel-head">
+              <h3>案例集（外部案例导入 · 自动分类 · 亮点提取 · 汇总分析）</h3>
+              <div class="filters">
+                <button id="clImportBtn" class="primary">导入案例</button>
+                <button id="clExportXlsxBtn" class="ghost" data-admin-only>导出汇总分析 (Excel)</button>
+                <button id="clExportMdBtn" class="ghost" data-admin-only>导出汇总报告 (Markdown)</button>
+              </div>
+            </div>
+            <p class="muted">支持 Word / PDF / 图片 / 网页 / 超链接导入，自动按事项、国别、阶段、语种、错误类型分类并提取亮点；每次完成的审核自动并入。<strong>汇总分析导出仅超级管理员可用，其他成员可浏览。</strong></p>
+            <div class="filters" style="flex-wrap:wrap;margin:10px 0">
+              <label style="margin:0">起始日期<input id="clFrom" type="date" style="margin-top:2px"></label>
+              <label style="margin:0">截止日期<input id="clTo" type="date" style="margin-top:2px"></label>
+              <label style="margin:0">事项<select id="clWorkType" style="margin-top:2px"><option value="all">全部</option></select></label>
+              <label style="margin:0">国别<select id="clJurisdiction" style="margin-top:2px"><option value="all">全部</option></select></label>
+              <label style="margin:0">阶段<select id="clStage" style="margin-top:2px"><option value="all">全部</option></select></label>
+              <label style="margin:0">语种<select id="clLanguage" style="margin-top:2px"><option value="all">全部</option></select></label>
+              <label style="margin:0">错误类型<select id="clErrorType" style="margin-top:2px"><option value="all">全部</option></select></label>
+              <label style="margin:0">来源<select id="clSource" style="margin-top:2px"><option value="all">全部</option><option value="import">外部导入</option><option value="review">审核并入</option></select></label>
+              <label style="margin:0">关键词<input id="clQ" placeholder="案号/标题/亮点…" style="margin-top:2px"></label>
+              <button id="clThisMonth" class="ghost">本月</button>
+              <button id="clResetFilter" class="ghost">重置</button>
+              <button id="clApplyFilter" class="primary">查询统计</button>
+            </div>
+            <div id="clCards" class="cards"></div>
+          </div>
+          <div class="panel-grid">
+            <div class="panel"><div class="panel-head"><h3>按事项 / 国别 / 阶段分布</h3></div><div id="clChartA" class="bar-chart"></div></div>
+            <div class="panel"><div class="panel-head"><h3>错误类型 / 语种分布</h3></div><div id="clChartB" class="bar-chart"></div></div>
+            <div class="panel wide"><div class="panel-head"><h3>按月趋势 / 技术领域</h3></div><div id="clChartC" class="bar-chart"></div></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>案例列表</h3><span id="clCount" class="muted"></span></div>
+            <div id="clTable" class="table-wrap"></div>
           </div>
         </section>
 

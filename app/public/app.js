@@ -15,6 +15,8 @@ const state = {
   graphJobs: [],
   graphTimer: null,
   graphCurrent: null,
+  clMeta: null,
+  clFiles: [],
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -375,7 +377,7 @@ function switchView(view) {
   const showView = WORKFLOW_VIEWS[view] ? 'cases' : view;
   $$('.view').forEach((el) => { el.hidden = el.id !== `view-${showView}`; });
   $$('#nav button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
-  const titles = { dashboard: '仪表盘', application: '申请文件审核', translation: '翻译审核', response: '通知书答复审核', cases: '其他事项', tasks: '任务队列', reviews: '复核校验', graph: '图形翻译', history: '任务历史', kb: '知识库', admin: '系统管理', settings: '个人设置' };
+  const titles = { dashboard: '仪表盘', application: '申请文件审核', translation: '翻译审核', response: '通知书答复审核', cases: '其他事项', tasks: '任务队列', reviews: '复核校验', graph: '图形翻译', history: '任务历史', 'case-library': '案例集', kb: '知识库', admin: '系统管理', settings: '个人设置' };
   $('#pageTitle').textContent = titles[view] || view;
   if (state.graphTimer && view !== 'graph') { clearInterval(state.graphTimer); state.graphTimer = null; }
   if (view === 'dashboard') loadDashboard();
@@ -384,6 +386,7 @@ function switchView(view) {
   if (view === 'reviews') loadReviews();
   if (view === 'graph') { loadGraphJobs(); state.graphTimer = setInterval(loadGraphJobs, 5000); }
   if (view === 'history') loadHistory();
+  if (view === 'case-library') loadCaseLibrary();
   if (view === 'kb') loadKb();
   if (view === 'admin') loadAdmin();
 }
@@ -808,6 +811,171 @@ async function loadGlossary() {
 // ---- 知识库（审核规则 / 判例学习 / 专业词库） ----
 const KB_TAB_LABELS = { rule: '审核规则', case: '判例学习', term: '专业词库', pending: '待审核' };
 const KB_STATUS_CLS = { approved: 'completed', pending: 'queued', rejected: 'overdue' };
+
+// ============ 案例集 ============
+const CL_FILTER_IDS = ['clFrom', 'clTo', 'clWorkType', 'clJurisdiction', 'clStage', 'clLanguage', 'clErrorType', 'clSource', 'clQ'];
+
+function clFilterParams() {
+  const map = { clFrom: 'from', clTo: 'to', clWorkType: 'workType', clJurisdiction: 'jurisdiction', clStage: 'stage', clLanguage: 'language', clErrorType: 'errorType', clSource: 'source', clQ: 'q' };
+  const p = new URLSearchParams();
+  for (const id of CL_FILTER_IDS) {
+    const v = ($(`#${id}`)?.value || '').trim();
+    if (v && v !== 'all') p.set(map[id], v);
+  }
+  return p;
+}
+
+function clFillSelect(id, options, labels = {}) {
+  const el = $(`#${id}`);
+  if (!el) return;
+  const cur = el.value || 'all';
+  el.innerHTML = '<option value="all">全部</option>' + options.map((o) => `<option value="${esc(o)}">${esc(labels[o] || o)}</option>`).join('');
+  el.value = options.includes(cur) ? cur : 'all';
+}
+
+function clBarChart(title, rows) {
+  const max = Math.max(1, ...(rows || []).map((r) => r.count));
+  if (!rows || !rows.length) return `<div><span class="muted">${esc(title)}：无数据</span></div>`;
+  return rows.map((r) => `<div class="bar-row"><span title="${esc(r.label)}">${esc(r.label)}</span><div class="bar-bg"><div class="bar-fill" style="width:${Math.round((r.count / max) * 100)}%"></div></div><span>${r.count}</span></div>`).join('');
+}
+
+async function loadCaseLibrary() {
+  try {
+    const meta = await api('/api/case-library/meta');
+    state.clMeta = meta;
+    clFillSelect('clWorkType', meta.workTypes || []);
+    clFillSelect('clJurisdiction', meta.jurisdictions || [], meta.jurisdictionLabels || {});
+    clFillSelect('clStage', meta.stages || []);
+    clFillSelect('clLanguage', meta.languages || []);
+    clFillSelect('clErrorType', meta.errorTypes || []);
+    $$('[data-admin-only]').forEach((el) => { el.hidden = !meta.canExport; });
+    await renderCaseLibrary();
+  } catch (err) { toast(err.message, true); }
+}
+
+async function renderCaseLibrary() {
+  try {
+    const data = await api(`/api/case-library?${clFilterParams().toString()}`);
+    const s = data.stats || {};
+    const cards = [
+      ['筛选案例数', s.total || 0],
+      ['外部导入', s.bySource?.import || 0],
+      ['审核并入', s.bySource?.review || 0],
+      ['亮点条目', s.highlightTotal || 0],
+      ['案例库总量', data.totalAll || 0],
+    ];
+    $('#clCards').innerHTML = cards.map(([label, value]) => `<div class="card"><div class="label">${label}</div><div class="value">${value}</div></div>`).join('');
+    $('#clChartA').innerHTML = clBarChart('事项', s.byWorkType) + '<hr>' + clBarChart('国别', (s.byJurisdiction || []).map((x) => ({ ...x, label: state.clMeta?.jurisdictionLabels?.[x.label] || x.label }))) + '<hr>' + clBarChart('阶段', s.byStage);
+    $('#clChartB').innerHTML = clBarChart('错误类型', s.byErrorType) + '<hr>' + clBarChart('语种', s.byLanguage);
+    $('#clChartC').innerHTML = clBarChart('按月', s.byMonth) + '<hr>' + clBarChart('技术领域', s.byDomain);
+    const items = data.items || [];
+    $('#clCount').textContent = `共 ${s.total || 0} 条（显示最近 ${items.length} 条）`;
+    if (!items.length) { $('#clTable').innerHTML = '<p class="muted">暂无符合条件的案例，可点击「导入案例」或完成审核后自动并入。</p>'; return; }
+    const rows = items.map((i) => {
+      const c = i.classification || {};
+      const tags = [c.workType, c.jurisdiction, c.stage, ...(c.languages || []), ...(c.errorTypes || []).slice(0, 3)].filter(Boolean).map((t) => `<span class="tag">${esc(t)}</span>`).join('');
+      const hl = (i.highlights || []).length;
+      const src = i.source === 'review' ? '审核并入' : '外部导入';
+      return `<tr>
+        <td>${String(i.createdAt || '').slice(0, 10)}</td>
+        <td>${esc(i.caseNo || '-')}</td>
+        <td><strong>${esc(i.title || '未命名')}</strong><div class="muted">${esc(String(i.contentPreview || '').slice(0, 80))}</div></td>
+        <td>${tags}</td>
+        <td>${esc(src)}</td>
+        <td>${hl} 条</td>
+        <td><button data-cl-detail="${i.id}">详情</button>${data.canExport ? ` <button data-cl-del="${i.id}" class="danger-btn">删除</button>` : ''}</td>
+      </tr>`;
+    }).join('');
+    $('#clTable').innerHTML = `<table><thead><tr><th>日期</th><th>案号</th><th>案例 / 摘要</th><th>自动分类</th><th>来源</th><th>亮点</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`;
+    $$('[data-cl-detail]').forEach((b) => b.addEventListener('click', () => showCaseLibraryDetail(b.dataset.clDetail)));
+    $$('[data-cl-del]').forEach((b) => b.addEventListener('click', () => {
+      openModal('删除案例', '<div>删除后不可恢复，确认删除该案例？</div>', [
+        { label: '取消', onClick: closeModal },
+        { label: '确认删除', primary: true, onClick: async () => {
+          try { await api(`/api/case-library/${encodeURIComponent(b.dataset.clDel)}`, { method: 'DELETE' }); toast('已删除'); closeModal(); renderCaseLibrary(); } catch (err) { toast(err.message, true); }
+        } },
+      ], { small: true });
+    }));
+  } catch (err) { toast(err.message, true); }
+}
+
+async function showCaseLibraryDetail(id) {
+  try {
+    const { item } = await api(`/api/case-library/${encodeURIComponent(id)}`);
+    const c = item.classification || {};
+    const tags = [...(c.workType ? [c.workType] : []), ...(c.jurisdiction ? [c.jurisdiction] : []), ...(c.stage ? [c.stage] : []), ...(c.languages || []), ...(c.errorTypes || [])].map((t) => `<span class="tag">${esc(t)}</span>`).join('');
+    const highlights = (item.highlights || []).map((h) => `<div class="cl-highlight"><span class="tag">${esc(h.type || '亮点')}</span> ${esc(h.text)}</div>`).join('') || '<p class="muted">暂无亮点</p>';
+    const body = `<div class="cl-detail">
+      <p><strong>标题：</strong>${esc(item.title)}</p>
+      <p><strong>案号：</strong>${esc(item.caseNo || '-')} · <strong>来源：</strong>${item.source === 'review' ? '审核并入' : '外部导入'}（${esc(item.sourceLabel || '-')}） · <strong>录入：</strong>${esc(item.ownerName || '-')} ${fmtDate(item.createdAt)}</p>
+      ${item.url ? `<p><strong>链接：</strong><a href="${esc(item.url)}" target="_blank" rel="noopener">${esc(item.url)}</a></p>` : ''}
+      ${item.webError ? `<p class="muted">网页抓取提示：${esc(item.webError)}</p>` : ''}
+      <p><strong>自动分类：</strong>${tags}</p>
+      <p class="muted">分类依据：${esc(c.classificationBasis || item.classificationConfidence || '-')} · 状态：${esc(item.classificationStatus || '-')}</p>
+      ${item.summary ? `<p><strong>摘要：</strong>${esc(item.summary)}</p>` : ''}
+      ${item.reviewRef ? `<p class="muted">审核关联：${esc(item.reviewRef.reportName || '')} · 结论 ${esc(item.reviewRef.finalResult || '')} · 问题 ${item.reviewRef.issuesCount || 0} 项</p>` : ''}
+      <h4>亮点提取</h4>${highlights}
+      ${item.content ? `<h4>案例正文</h4><div class="cl-content">${esc(item.content).slice(0, 4000)}</div>` : ''}
+    </div>`;
+    openModal('案例详情', body, [{ label: '关闭', onClick: closeModal }]);
+  } catch (err) { toast(err.message, true); }
+}
+
+function showCaseLibraryImportModal() {
+  state.clFiles = [];
+  const body = `<div class="cl-import">
+    <div class="dropzone" id="clDropzone"><strong>拖拽或点击上传文件</strong><div class="muted">Word / PDF / 图片 / TXT / HTML，可多选</div><input id="clFiles" type="file" multiple hidden></div>
+    <div id="clFileList" class="file-list"></div>
+    <label>网页 / 超链接<input id="clUrl" placeholder="https://... （可粘贴专利公开页、新闻、案例网页等）"></label>
+    <div class="form-row">
+      <label>标题（可选）<input id="clTitle" placeholder="留空则按文件名/网页标题"></label>
+      <label>案号（可选）<input id="clCaseNo" placeholder="如 HA2025..."></label>
+    </div>
+    <label>补充说明 / 案例文本（可选）<textarea id="clContent" rows="3" placeholder="可直接粘贴案例要点，或与上传文件合并分析"></textarea></label>
+    <p class="muted">导入后系统自动分类（事项/国别/阶段/语种/错误类型）并提取亮点，模型增强在本地串行队列完成。</p>
+  </div>`;
+  const modal = openModal('导入外部案例', body, [
+    { label: '取消', onClick: closeModal },
+    { label: '导入并自动分类', primary: true, onClick: async () => {
+      const url = $('#clUrl')?.value.trim() || '';
+      if (!state.clFiles.length && !url && !($('#clContent')?.value.trim())) { toast('请上传文件、填写链接或粘贴案例文本', true); return; }
+      const payload = {
+        files: state.clFiles, url,
+        title: $('#clTitle')?.value.trim() || '',
+        caseNo: $('#clCaseNo')?.value.trim() || '',
+        content: $('#clContent')?.value.trim() || '',
+      };
+      try {
+        const r = await api('/api/case-library/import', { method: 'POST', body: payload });
+        toast('导入成功，已自动分类' + (r.webError ? `（网页抓取提示：${r.webError}）` : ''));
+        closeModal();
+        renderCaseLibrary();
+      } catch (err) { toast(err.message, true); }
+    } },
+  ]);
+  const drop = modal.querySelector('#clDropzone');
+  const input = modal.querySelector('#clFiles');
+  const renderList = () => {
+    modal.querySelector('#clFileList').innerHTML = state.clFiles.map((f, i) => `<div class="file-item"><span>${esc(f.name)} (${fmtSize(f.size)})</span><button class="link" data-cl-rm="${i}">移除</button></div>`).join('');
+    modal.querySelectorAll('[data-cl-rm]').forEach((b) => b.addEventListener('click', () => { state.clFiles.splice(Number(b.dataset.clRm), 1); renderList(); }));
+  };
+  const add = async (fl) => {
+    const incoming = await readFiles(fl);
+    state.clFiles.push(...incoming);
+    renderList();
+  };
+  drop.addEventListener('click', () => input.click());
+  input.addEventListener('change', async () => { await add(input.files); input.value = ''; });
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('dragover'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('dragover'));
+  drop.addEventListener('drop', async (e) => { e.preventDefault(); drop.classList.remove('dragover'); await add(e.dataTransfer.files); });
+}
+
+function clExportUrl(fmt) {
+  const p = clFilterParams();
+  p.set('format', fmt);
+  return `/api/case-library/export?${p.toString()}`;
+}
 
 async function loadKb() {
   try {
@@ -1750,6 +1918,31 @@ function bindEvents() {
     const type = tab === 'pending' ? '' : tab;
     window.open(`/api/kb/export${type ? '?type=' + encodeURIComponent(type) : ''}`, '_blank');
   });
+
+  // 案例集
+  $('#clImportBtn').addEventListener('click', showCaseLibraryImportModal);
+  $('#clApplyFilter').addEventListener('click', renderCaseLibrary);
+  $('#clThisMonth').addEventListener('click', () => {
+    const now = new Date();
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const first = `${now.getFullYear()}-${mm}-01`;
+    const last = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    $('#clFrom').value = first;
+    $('#clTo').value = `${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, '0')}-${String(last.getDate()).padStart(2, '0')}`;
+    renderCaseLibrary();
+  });
+  $('#clResetFilter').addEventListener('click', () => {
+    CL_FILTER_IDS.forEach((id) => { const el = $(`#${id}`); if (el) el.value = id === 'clSource' ? 'all' : ''; });
+    clFillSelect('clWorkType', state.clMeta?.workTypes || []);
+    clFillSelect('clJurisdiction', state.clMeta?.jurisdictions || [], state.clMeta?.jurisdictionLabels || {});
+    clFillSelect('clStage', state.clMeta?.stages || []);
+    clFillSelect('clLanguage', state.clMeta?.languages || []);
+    clFillSelect('clErrorType', state.clMeta?.errorTypes || []);
+    renderCaseLibrary();
+  });
+  $('#clQ').addEventListener('keydown', (e) => { if (e.key === 'Enter') renderCaseLibrary(); });
+  $('#clExportXlsxBtn').addEventListener('click', () => window.open(clExportUrl('xlsx'), '_blank'));
+  $('#clExportMdBtn').addEventListener('click', () => window.open(clExportUrl('md'), '_blank'));
 
   // 工具更新
   $('#updatesCheckBtn').addEventListener('click', async () => {

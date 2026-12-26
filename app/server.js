@@ -26,6 +26,7 @@ const AUDIT_GENESIS = '000000000000000000000000000000000000000000000000000000000
 const PORT = Number(process.env.SW_PORT || 8088);
 const reviewRules = require('./review-rules');
 const workflowRules = require('./workflow-rules');
+const caseLibraryCore = require('./case-library');
 const techGlossary = require('./tech-glossary');
 const knowledgeBase = require('./knowledge-base');
 const updateChecker = require('./update-checker');
@@ -93,6 +94,7 @@ const FILES = {
   sessions: path.join(DATA_DIR, 'sessions.json'),
   settings: path.join(DATA_DIR, 'settings.json'),
   graphTranslations: path.join(DATA_DIR, 'graph-translations.json'),
+  caseLibrary: path.join(DATA_DIR, 'case-library.json'),
 };
 
 const ROLES = {
@@ -324,7 +326,7 @@ function initDb() {
   for (const [file, fallback] of [
     [FILES.registrations, []], [FILES.resets, []], [FILES.cases, []], [FILES.tasks, []],
     [FILES.reviews, []], [FILES.notifications, []], [FILES.audit, []], [FILES.sessions, []],
-    [FILES.graphTranslations, []],
+    [FILES.graphTranslations, []], [FILES.caseLibrary, []],
   ]) {
     if (!fs.existsSync(file)) saveJson(file, fallback);
   }
@@ -348,6 +350,7 @@ const db = {
   sessions: readJson(FILES.sessions, []),
   settings: Object.assign(defaultSettings(), readJson(FILES.settings, {})),
   graphTranslations: readJson(FILES.graphTranslations, []),
+  caseLibrary: readJson(FILES.caseLibrary, []),
 };
 const sessionSecret = fs.readFileSync(SECRET_FILE, 'utf8').trim();
 const auditKey = Buffer.from(fs.readFileSync(AUDIT_KEY_FILE, 'utf8').trim(), 'hex');
@@ -1075,6 +1078,122 @@ function runWorkflowChecks(text, category, jurisdiction) {
     });
     py.on('error', (err) => resolve({ issues: [], formConclusions: [], stats: {}, error: err.message }));
   });
+}
+
+// ---- 案例集：网页/超链接抓取、模型结构化分类与亮点提取、Excel 导出 ----
+function fetchWebPage(url) {
+  return new Promise((resolve) => {
+    const py = spawn(PYTHON_BIN, [path.join(APP_DIR, 'fetch_web.py'), String(url || '')], {
+      cwd: APP_DIR, windowsHide: true,
+    });
+    let stdout = '';
+    let stderr = '';
+    py.stdout.on('data', (c) => { stdout += c.toString(); });
+    py.stderr.on('data', (c) => { stderr += c.toString(); });
+    py.on('close', () => {
+      try { resolve(JSON.parse(stdout.trim())); }
+      catch (_) { resolve({ title: '', text: '', finalUrl: '', error: stderr.trim().slice(0, 200) || '网页解析失败' }); }
+    });
+    py.on('error', (err) => resolve({ title: '', text: '', finalUrl: '', error: err.message }));
+  });
+}
+
+function exportCaseLibraryXlsx(payload) {
+  return new Promise((resolve) => {
+    const tmpDir = path.join(UPLOADS_DIR, '.parse-tmp');
+    fs.mkdirSync(tmpDir, { recursive: true });
+    const id = uid('clx');
+    const payloadPath = path.join(tmpDir, `${id}.json`);
+    const outPath = path.join(tmpDir, `${id}.xlsx`);
+    fs.writeFileSync(payloadPath, JSON.stringify(payload, null, 2), 'utf8');
+    const py = spawn(PYTHON_BIN, [path.join(APP_DIR, 'case_library_export.py'), payloadPath, outPath], {
+      cwd: APP_DIR, windowsHide: true,
+    });
+    let stderr = '';
+    py.stderr.on('data', (c) => { stderr += c.toString(); });
+    py.on('close', (code) => {
+      try { fs.unlinkSync(payloadPath); } catch (_) { /* ignore */ }
+      if (code === 0 && fs.existsSync(outPath)) resolve({ path: outPath, buffer: fs.readFileSync(outPath) });
+      else { log('ERROR', `case_library_export failed (${code}): ${stderr.slice(0, 300)}`); resolve(null); }
+    });
+    py.on('error', () => { try { fs.unlinkSync(payloadPath); } catch (_) { /* ignore */ } resolve(null); });
+  });
+}
+
+// 走全局串行队列，用本地模型补充分类与亮点（失败时保留确定性结果）
+function enqueueCaseClassification(entryId) {
+  return enqueueParseJob(async () => {
+    const entry = db.caseLibrary.find((x) => x.id === entryId);
+    if (!entry) return;
+    const text = String(entry.content || '').slice(0, 9000);
+    if (!text.trim()) { entry.classificationStatus = 'deterministic'; persist('caseLibrary'); return; }
+    const prompt = `你是涉外专利案件案例整理专家。阅读以下案例内容，输出严格 JSON 用于案例自动分类与亮点提取。
+只输出 JSON，不要 Markdown。字段：
+{
+  "workType": "撰写|答复|翻译|其他",
+  "jurisdiction": "CN|US|EP|PCT|JP|KR|其他",
+  "stage": "申请撰写|审查意见答复|PCT国际阶段|翻译|复审/无效|授权及其他|其他",
+  "languages": ["中文","英文","日文","德文","法文","韩文"],
+  "errorTypes": ["形式表达","清楚","支持","公开充分","单一性","新颖性","创造性","实用性","修改超范围","术语一致","漏译","增译","数值单位","附图标记","权利要求引用","主体信息","期限","签章","主题适格性","其他"],
+  "domain": "领域关键词",
+  "summary": "案例一句话摘要(≤160字)",
+  "highlights": [{"type":"亮点|教训|技巧|范例","text":"值得借鉴的具体内容(≤200字)"}]
+}
+不要编造事实；无法判断的字段用「其他」或空数组；highlights 最多 4 条，仅提取确有依据的亮点。
+
+案例标题：${entry.title || ''}
+案例内容：
+${text}`;
+    try {
+      const raw = await ollamaGenerate(db.settings.parseModel, prompt, true);
+      const parsed = jsonFromText(raw);
+      if (parsed && typeof parsed === 'object') {
+        const det = caseLibraryCore.classifyDeterministic(entry.content, {
+          category: entry.category || '', fields: entry.fields || {},
+        });
+        const merged = caseLibraryCore.mergeClassification(det, parsed, {
+          text: entry.content,
+          source: entry.source,
+          autoReview: entry.reviewRef ? { mergedIssues: [], formConclusions: [] } : null,
+        });
+        entry.classification = merged.classification;
+        entry.highlights = merged.highlights;
+        if (merged.modelSummary && !entry.summary) entry.summary = merged.modelSummary;
+        entry.classificationStatus = 'model';
+        entry.classifiedAt = new Date().toISOString();
+        persist('caseLibrary');
+      } else {
+        entry.classificationStatus = 'deterministic';
+        persist('caseLibrary');
+      }
+    } catch (err) {
+      log('WARN', `案例分类模型调用失败(${entryId}): ${err.message}`);
+      entry.classificationStatus = 'deterministic';
+      persist('caseLibrary');
+    }
+  });
+}
+
+// 审核完成时并入案例集（去重：taskId + round）
+function ingestReviewToLibrary(task, caseObj, autoReview, finalResult, reportName) {
+  try {
+    const dup = db.caseLibrary.find((x) => x.source === 'review' && x.reviewRef
+      && x.reviewRef.taskId === task.id && x.reviewRef.round === (autoReview?.round || task.reviewRound || 1));
+    if (dup) return dup;
+    const built = caseLibraryCore.buildReviewCase({ task, caseObj, autoReview, finalResult, reportName });
+    const entry = Object.assign({
+      id: uid('cl'), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+      ownerId: task.ownerId || null, ownerName: task.ownerName || '',
+      classificationStatus: 'deterministic', attachments: [], url: '', fileName: '',
+      fields: caseObj?.fields || {}, category: task.category || '',
+    }, built);
+    db.caseLibrary.push(entry);
+    persist('caseLibrary');
+    return entry;
+  } catch (err) {
+    log('ERROR', `并入案例集失败: ${err.message}`);
+    return null;
+  }
 }
 
 function jsonFromText(text) {
@@ -1848,6 +1967,8 @@ async function runAutoReview(taskId, options = {}) {
     pushTimeline(task, 'system', '生成审核报告', reportFile.name);
   }
   persist('tasks');
+  // 审核完成并入案例集（结构化数据直接分类，无需额外模型推理）
+  ingestReviewToLibrary(task, caseObj, task.autoReview, finalResult, reportFile ? reportFile.name : '');
   const userIds = [task.ownerId, task.assigneeId, ...db.users.filter((u) => u.role === 'verifier').map((u) => u.id)];
   addNotification(userIds, '自动校验完成', `任务「${task.title}」自动校验完成：${finalResult}`, task.id);
   if (folderWatcher && task.source === 'folder') {
@@ -2053,6 +2174,154 @@ async function handleApi(req, res, pathname, method) {
     }));
     const items = tasks.concat(graphJobs).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
     return sendJson(res, 200, { items, scope: isPrivileged ? 'all' : 'mine' });
+  }
+
+  // ---- 案例集：外部导入 / 审核并入 / 多维统计 / 汇总导出（仅管理员+可导出）----
+  if (pathname === '/api/case-library/meta' && method === 'GET') {
+    const user = requireAuth(req, res);
+    if (!user) return;
+    return sendJson(res, 200, {
+      workTypes: caseLibraryCore.WORK_TYPES,
+      jurisdictions: caseLibraryCore.JURISDICTIONS,
+      jurisdictionLabels: caseLibraryCore.JURISDICTION_LABELS,
+      stages: caseLibraryCore.STAGES,
+      languages: caseLibraryCore.LANGUAGES,
+      errorTypes: caseLibraryCore.ERROR_TYPES,
+      canExport: user.role === 'super_admin',
+    });
+  }
+  if (pathname === '/api/case-library' && method === 'GET') {
+    const user = requireAuth(req, res);
+    if (!user) return;
+    const f = Object.fromEntries(parsed.searchParams.entries());
+    const stats = caseLibraryCore.computeStats(db.caseLibrary, f);
+    const limit = Math.min(Number(f.limit || 300), 1000);
+    const items = stats.filtered.slice(-limit).reverse().map(({ content, ...rest }) => ({
+      ...rest,
+      contentPreview: String(content || '').slice(0, 260),
+    }));
+    return sendJson(res, 200, {
+      items,
+      stats: { ...stats, filtered: undefined },
+      canExport: user.role === 'super_admin',
+      totalAll: db.caseLibrary.length,
+    });
+  }
+  if (pathname === '/api/case-library/import' && method === 'POST') {
+    const user = requireAuth(req, res);
+    if (!user) return;
+    try {
+      const dir = path.join(UPLOADS_DIR, 'case-library', uid('imp'));
+      fs.mkdirSync(dir, { recursive: true });
+      const texts = [];
+      const attachments = [];
+      const fileNames = [];
+      const files = Array.isArray(body.files) ? body.files : [];
+      for (const file of files) {
+        const name = safeFileName(file.name || 'file');
+        const match = String(file.dataUrl || '').match(/^data:[^;]*;base64,(.*)$/s);
+        if (!match) continue;
+        const storedPath = path.join(dir, name);
+        fs.writeFileSync(storedPath, Buffer.from(match[1], 'base64'));
+        fileNames.push(name);
+        attachments.push({ name, size: fs.statSync(storedPath).size, storedPath });
+        const extracted = await extractTextFromFile(storedPath);
+        if (extracted.text) texts.push(extracted.text);
+      }
+      const url = String(body.url || '').trim();
+      let webTitle = '';
+      let webError = '';
+      if (url) {
+        const web = await fetchWebPage(url);
+        webTitle = web.title || '';
+        webError = web.error || '';
+        if (web.text) texts.push(`${webTitle ? webTitle + '\n' : ''}${web.text}`);
+      }
+      const manualContent = String(body.content || '').trim();
+      if (manualContent) texts.push(manualContent);
+      const content = texts.join('\n\n').slice(0, 40000);
+      const manualTitle = String(body.title || '').trim();
+      const sourceLabel = fileNames.join('、') || url || '手动录入';
+      const sourceType = files.length ? 'file' : (url ? 'link' : 'manual');
+      const det = caseLibraryCore.classifyDeterministic(content, {
+        category: String(body.category || ''),
+        fields: body.fields || {},
+      });
+      const entry = {
+        id: uid('cl'),
+        source: 'import',
+        sourceType,
+        sourceLabel,
+        url,
+        webError,
+        fileName: fileNames[0] || '',
+        attachments,
+        title: manualTitle || webTitle || fileNames[0]?.replace(/\.[^.]+$/, '') || (url ? url.slice(0, 120) : '未命名案例'),
+        caseNo: String(body.caseNo || '').trim(),
+        summary: String(body.summary || '').trim().slice(0, 500),
+        content,
+        classification: det,
+        highlights: caseLibraryCore.deterministicHighlights(content, { source: 'import' }),
+        classificationStatus: 'deterministic',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        ownerId: user.id,
+        ownerName: user.name,
+      };
+      db.caseLibrary.push(entry);
+      persist('caseLibrary');
+      addAudit(user, 'case_library_import', { id: entry.id, title: entry.title, sourceType, fileCount: attachments.length, url });
+      if (content.trim().length > 20) enqueueCaseClassification(entry.id);
+      return sendJson(res, 200, { ok: true, item: entry, webError });
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message });
+    }
+  }
+  if (pathname === '/api/case-library/export' && method === 'GET') {
+    const user = requireAuth(req, res, { roles: ['super_admin'] });
+    if (!user) return;
+    const f = Object.fromEntries(parsed.searchParams.entries());
+    const fmt = String(f.format || 'xlsx').toLowerCase();
+    const stats = caseLibraryCore.computeStats(db.caseLibrary, f);
+    const meta = { generatedAt: new Date().toLocaleString('zh-CN', { hour12: false }), exporterName: user.name, exporterUsername: user.username };
+    addAudit(user, 'case_library_export', { format: fmt, filters: f, total: stats.total });
+    if (fmt === 'md' || fmt === 'markdown') {
+      const md = caseLibraryCore.buildSummaryMarkdown(stats, f, meta);
+      res.writeHead(200, {
+        'Content-Type': 'text/markdown; charset=utf-8',
+        'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent('案例集汇总分析_' + stampNow() + '.md')}`,
+      });
+      res.end(md);
+      return;
+    }
+    const result = await exportCaseLibraryXlsx({ stats, filter: f, meta });
+    if (!result) return sendJson(res, 500, { error: 'Excel 生成失败' });
+    res.writeHead(200, {
+      'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent('案例集汇总分析_' + stampNow() + '.xlsx')}`,
+      'Content-Length': result.buffer.length,
+      'Cache-Control': 'no-store',
+    });
+    res.end(result.buffer);
+    return;
+  }
+  const caseLibMatch = pathname.match(/^\/api\/case-library\/([^/]+)$/);
+  if (caseLibMatch && method === 'GET') {
+    const user = requireAuth(req, res);
+    if (!user) return;
+    const entry = db.caseLibrary.find((x) => x.id === caseLibMatch[1]);
+    if (!entry) return sendJson(res, 404, { error: '案例不存在' });
+    return sendJson(res, 200, { item: entry });
+  }
+  if (caseLibMatch && method === 'DELETE') {
+    const user = requireAuth(req, res, { roles: ['super_admin'] });
+    if (!user) return;
+    const idx = db.caseLibrary.findIndex((x) => x.id === caseLibMatch[1]);
+    if (idx < 0) return sendJson(res, 404, { error: '案例不存在' });
+    const removed = db.caseLibrary.splice(idx, 1)[0];
+    persist('caseLibrary');
+    addAudit(user, 'case_library_delete', { id: removed.id, title: removed.title });
+    return sendJson(res, 200, { ok: true });
   }
 
   // ---- 图形适应性翻译子系统 ----
