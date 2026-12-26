@@ -36,6 +36,7 @@
         <button data-view="dashboard" class="active">仪表盘</button>
         <button data-view="reviews">复核校验</button>
         <button data-view="graph">图形翻译</button>
+        <button data-view="history">任务历史</button>
         <button data-view="kb">知识库</button>
         <button data-view="admin">系统管理</button>
         <button data-view="settings">个人设置</button>
@@ -192,6 +193,14 @@
           <div class="panel">
             <div class="panel-head"><h3>图形翻译任务</h3><button id="gtRefresh" class="ghost">刷新</button></div>
             <div id="gtTaskTable" class="table-wrap"></div>
+          </div>
+        </section>
+
+        <section id="view-history" class="view" hidden>
+          <div class="panel">
+            <div class="panel-head"><h3>我的任务历史与产出</h3><button id="historyRefresh" class="ghost">刷新</button></div>
+            <p class="muted">记录你发起或参与的全部审核任务与图形翻译任务及其产出文件。普通用户仅可见自己的历史；复核校验员与超级管理员可查看全部。</p>
+            <div id="historyTable" class="table-wrap"></div>
           </div>
         </section>
 

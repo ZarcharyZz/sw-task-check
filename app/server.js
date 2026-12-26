@@ -955,6 +955,49 @@ function canAccessCase(user, caseObj) {
   return db.tasks.some((t) => t.caseId === caseObj.id && t.assigneeId === user.id);
 }
 
+// 图形翻译任务统一映射为“事项/任务”视图，纳入工作事项、任务队列与仪表盘。
+// 普通用户仅能看到自己的图形翻译任务（与历史回顾权限一致）。
+function canAccessGraphJob(user, job) {
+  return !!job && (job.ownerId === user.id || user.role === 'super_admin');
+}
+function visibleGraphJobs(user) {
+  return (db.graphTranslations || []).filter((j) => canAccessGraphJob(user, j));
+}
+function graphStatusLabel(job) {
+  if (job.status === 'completed') return '已完成';
+  if (job.status === 'awaiting_confirmation') return '待人工确认';
+  if (job.status === 'failed') return '失败';
+  if (job.status === 'running') return '处理中';
+  return '排队中';
+}
+function graphTaskView(job) {
+  const outputs = (job.finalFiles || []).map((f) => ({
+    name: f.fileName, label: '替换图 ' + (f.layout === 'expand' ? '扩框' : '缩字号'), round: 1,
+  }));
+  return {
+    id: job.id, kind: 'graph', title: job.title, category: '图形翻译',
+    ownerId: job.ownerId, ownerName: job.ownerName, assigneeId: job.ownerId, assigneeName: job.ownerName,
+    status: job.status, autoStatus: job.status, manualStatus: job.status === 'awaiting_confirmation' ? 'pending' : '',
+    progressPercent: job.progress || 0, stage: job.stage || '',
+    createdAt: job.createdAt, updatedAt: job.updatedAt,
+    daysLeft: null, finalResult: job.status === 'completed' ? '已导出替换图' : '',
+    reviewOutputs: outputs, files: [],
+  };
+}
+function graphCaseView(job) {
+  const outputs = (job.finalFiles || []).map((f) => ({
+    name: f.fileName, label: '替换图 ' + (f.layout === 'expand' ? '扩框' : '缩字号'), round: 1,
+  }));
+  return {
+    id: job.id, kind: 'graph', caseNo: 'GT-' + job.id.replace(/^gt_/, '').split('_')[0],
+    category: '图形翻译', ownerId: job.ownerId, ownerName: job.ownerName,
+    fields: { title: job.title, applicant: (job.sourceFiles || []).map((f) => f.name).join('、') },
+    taskCount: 1, progress: { percent: job.progress || 0, label: graphStatusLabel(job) },
+    latestTaskId: job.id, files: [], outputs,
+    createdAt: job.createdAt, updatedAt: job.updatedAt,
+  };
+}
+
 function extractTextFromFile(filePath) {
   return new Promise((resolve) => {
     const py = spawn(process.env.PYTHON_BIN || 'python', [path.join(APP_DIR, 'extract_text.py'), filePath], {
@@ -1932,6 +1975,28 @@ async function handleApi(req, res, pathname, method) {
     return sendJson(res, 200, { categories: db.settings.categories });
   }
 
+  // ---- 任务历史回顾：普通用户仅能看到自己的历史与产出 ----
+  if (pathname === '/api/history' && method === 'GET') {
+    const user = requireAuth(req, res);
+    if (!user) return;
+    const isPrivileged = ['verifier', 'super_admin'].includes(user.role);
+    const tasks = db.tasks.filter((t) => isPrivileged || t.ownerId === user.id || t.assigneeId === user.id)
+      .map((t) => ({
+        id: t.id, kind: 'review', title: t.title, caseNo: (db.cases.find((c) => c.id === t.caseId) || {}).caseNo || '',
+        status: t.status, progressPercent: taskProgressPercent(t),
+        outputs: (t.reviewOutputs || []).map((o) => ({ name: o.name, label: o.label || `第${o.round}次审核`, round: o.round })),
+        createdAt: t.createdAt, updatedAt: t.updatedAt, finalResult: t.finalResult || '',
+      }));
+    const graphJobs = visibleGraphJobs(user).map((j) => ({
+      id: j.id, kind: 'graph', title: j.title, caseNo: '',
+      status: j.status, progressPercent: j.progress || 0,
+      outputs: (j.finalFiles || []).map((f) => ({ name: f.fileName, label: `替换图(${f.layout === 'expand' ? '扩框' : '缩字号'})`, round: 1 })),
+      createdAt: j.createdAt, updatedAt: j.updatedAt, finalResult: j.status === 'completed' ? '已导出替换图' : '',
+    }));
+    const items = tasks.concat(graphJobs).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    return sendJson(res, 200, { items, scope: isPrivileged ? 'all' : 'mine' });
+  }
+
   // ---- 图形适应性翻译子系统 ----
   if (pathname === '/api/graph-translations' && method === 'GET') {
     const user = requireAuth(req, res);
@@ -2311,7 +2376,11 @@ async function handleApi(req, res, pathname, method) {
       outputs: db.tasks.filter((t) => t.caseId === c.id)
         .flatMap((t) => t.reviewOutputs || [])
         .sort((a, b) => a.round - b.round),
-    })).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    }));
+    if (new URL(req.url, 'http://x').searchParams.get('mine') !== 'false') {
+      items = items.concat(visibleGraphJobs(user).map(graphCaseView));
+    }
+    items.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
     return sendJson(res, 200, { items });
   }
 
@@ -2350,6 +2419,7 @@ async function handleApi(req, res, pathname, method) {
     if (url.searchParams.get('queue') === 'true') items = items.filter((t) => !isTerminal(t));
     items = items
       .map((t) => Object.assign({}, t, { daysLeft: daysLeft(t), progressPercent: taskProgressPercent(t) }))
+      .concat(visibleGraphJobs(user).map(graphTaskView))
       .sort((a, b) => {
         const da = deadlineOf(a) || Infinity;
         const dbd = deadlineOf(b) || Infinity;
@@ -2603,6 +2673,8 @@ async function handleApi(req, res, pathname, method) {
       return t.ownerId === user.id || t.assigneeId === user.id;
     });
     const visibleCases = db.cases.filter((c) => canAccessCase(user, c));
+    const graphJobs = visibleGraphJobs(user);
+    const visibleTasksAll = visibleTasks.concat(graphJobs.map(graphTaskView));
     const group = (items, fn) => items.reduce((acc, item) => {
       const key = fn(item) || '未填写';
       acc[key] = (acc[key] || 0) + 1;
@@ -2610,22 +2682,22 @@ async function handleApi(req, res, pathname, method) {
     }, {});
     return sendJson(res, 200, {
       totals: {
-        cases: visibleCases.length,
-        tasks: visibleTasks.length,
-        completed: visibleTasks.filter((t) => t.status === 'completed').length,
-        active: visibleTasks.filter((t) => !isTerminal(t) && ['queued', 'running'].includes(t.autoStatus)).length,
-        waitingManual: visibleTasks.filter((t) => !isTerminal(t) && t.autoStatus === 'completed' && !['submitted', 'skipped'].includes(t.manualStatus)).length,
+        cases: visibleCases.length + graphJobs.length,
+        tasks: visibleTasks.length + graphJobs.length,
+        completed: visibleTasks.filter((t) => t.status === 'completed').length + graphJobs.filter((j) => j.status === 'completed').length,
+        active: visibleTasks.filter((t) => !isTerminal(t) && ['queued', 'running'].includes(t.autoStatus)).length + graphJobs.filter((j) => ['queued', 'running'].includes(j.status)).length,
+        waitingManual: visibleTasks.filter((t) => !isTerminal(t) && t.autoStatus === 'completed' && !['submitted', 'skipped'].includes(t.manualStatus)).length + graphJobs.filter((j) => j.status === 'awaiting_confirmation').length,
         paused: visibleTasks.filter((t) => t.paused && !isTerminal(t)).length,
         cancelled: visibleTasks.filter((t) => t.status === 'cancelled').length,
         overdue: visibleTasks.filter((t) => !isTerminal(t) && daysLeft(t) != null && daysLeft(t) < 0).length,
         unassigned: visibleTasks.filter((t) => t.status === 'unassigned').length,
         reviews: db.reviews.filter((r) => ['pending', 'in_progress'].includes(r.status)).length,
       },
-      overallPercent: visibleTasks.length
-        ? Math.round(visibleTasks.reduce((s, t) => s + taskProgressPercent(t), 0) / visibleTasks.length)
+      overallPercent: visibleTasksAll.length
+        ? Math.round(visibleTasksAll.reduce((s, t) => s + (t.kind === 'graph' ? (t.progressPercent || 0) : taskProgressPercent(t)), 0) / visibleTasksAll.length)
         : 0,
-      casesPercent: visibleCases.length
-        ? Math.round(visibleCases.reduce((s, c) => s + caseProgressInfo(c.id).percent, 0) / visibleCases.length)
+      casesPercent: (visibleCases.length + graphJobs.length)
+        ? Math.round((visibleCases.reduce((s, c) => s + caseProgressInfo(c.id).percent, 0) + graphJobs.reduce((s, j) => s + (j.progress || 0), 0)) / (visibleCases.length + graphJobs.length))
         : 0,
       serialQueue: {
         busy: !!modelCurrentJob,
@@ -2635,10 +2707,10 @@ async function handleApi(req, res, pathname, method) {
         parsePending: modelQueue.filter((j) => j.kind === 'parse').length,
         policy: '严格串行：同一时间仅处理一个事项/任务；解析与 OCR 排在自动校验任务之后',
       },
-      byCategory: group(visibleTasks, (t) => t.category),
-      byStatus: group(visibleTasks, (t) => t.status),
-      byResult: group(visibleTasks, (t) => t.finalResult || '待出具'),
-      byMonth: group(visibleTasks, (t) => t.createdAt.slice(0, 7)),
+      byCategory: group(visibleTasksAll, (t) => t.category),
+      byStatus: group(visibleTasksAll, (t) => t.status),
+      byResult: group(visibleTasksAll, (t) => t.finalResult || '待出具'),
+      byMonth: group(visibleTasksAll, (t) => t.createdAt.slice(0, 7)),
       byOwner: group(visibleTasks, (t) => t.ownerName),
       byAssignee: group(visibleTasks, (t) => t.assigneeName || '未分配'),
       workload: db.users.filter((u) => u.role === 'auditor' && u.status === 'active').map((u) => ({
@@ -3301,7 +3373,45 @@ server.listen(PORT, HOST, () => {
   try { graphTranslation.recover(); } catch (err) { log('ERROR', `图形翻译任务恢复失败: ${err.message}`); }
   if (folderWatcher) folderWatcher.start();
   setTimeout(() => { unloadIdleModels().catch(() => {}); }, 5000);
+  setTimeout(() => { runDailyBackup(); }, 15000);
 });
+
+// 每日本地明文备份到 D:\sw-task-check-backup\YYYYMMDD（不加密，保留 30 天）。
+// 服务内建调度，不依赖管理员权限的 Windows 计划任务；每小时检查当天是否已备份。
+function runDailyBackup() {
+  try {
+    const backupRoot = 'D:\\sw-task-check-backup';
+    const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    const dest = path.join(backupRoot, stamp);
+    const manifest = path.join(dest, 'BACKUP_MANIFEST.txt');
+    if (fs.existsSync(manifest)) return; // 当天已备份
+    fs.mkdirSync(dest, { recursive: true });
+    for (const name of fs.readdirSync(APP_DIR)) {
+      if (name === 'sw-task-check-backup') continue;
+      const src = path.join(APP_DIR, name);
+      const dst = path.join(dest, name);
+      try {
+        const stat = fs.statSync(src);
+        if (stat.isDirectory()) fs.cpSync(src, dst, { recursive: true, force: true });
+        else fs.copyFileSync(src, dst);
+      } catch (e) { /* 忽略正在写入的临时文件 */ }
+    }
+    fs.writeFileSync(manifest,
+      `Backup created: ${new Date().toISOString()}\nSource: ${APP_DIR}\nDestination: ${dest}\nEncryption: none (local plaintext backup)\nRetention: 30 days\n`, 'utf8');
+    fs.appendFileSync(path.join(backupRoot, 'backup.log'), `${new Date().toISOString()} OK ${dest}\n`, 'utf8');
+    // 清理 30 天前
+    const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    for (const name of fs.readdirSync(backupRoot)) {
+      if (!/^\d{8}$/.test(name) || name === stamp) continue;
+      const p = path.join(backupRoot, name);
+      try { if (fs.statSync(p).mtimeMs < cutoff) fs.rmSync(p, { recursive: true, force: true }); } catch (_) {}
+    }
+    log('INFO', `每日本地备份完成: ${dest}`);
+  } catch (err) {
+    log('ERROR', `每日本地备份失败: ${err.message}`);
+  }
+}
+setInterval(() => { runDailyBackup(); }, 60 * 60 * 1000);
 
 // 每周定期检查/更新（每 7 天一次；服务启动满 1 分钟后首次执行）
 setTimeout(() => {

@@ -222,12 +222,11 @@ function createGraphTranslationService(deps) {
         targetFiles: job.targetFiles,
         sourceLang: job.sourceLang,
         targetLang: job.targetLang,
-        targetLangForFont: job.targetLang,
+        figureNo: (job.result && job.result.figureNo) || '',
+        sourceInstruction: job.sourceInstruction,
         selection: {
           layout: body.layout || 'shrink',
-          layouts: body.layouts || {},
-          translations: body.translations || [],
-          matches: body.matches || [],
+          translations: body.translations || {},
         },
       });
       const dir = taskDir(id);

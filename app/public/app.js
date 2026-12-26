@@ -321,7 +321,7 @@ function showApp() {
 function switchView(view) {
   $$('.view').forEach((el) => { el.hidden = el.id !== `view-${view}`; });
   $$('#nav button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
-  const titles = { dashboard: '仪表盘', cases: '工作事项', tasks: '任务队列', reviews: '复核校验', graph: '图形翻译', kb: '知识库', admin: '系统管理', settings: '个人设置' };
+  const titles = { dashboard: '仪表盘', cases: '工作事项', tasks: '任务队列', reviews: '复核校验', graph: '图形翻译', history: '任务历史', kb: '知识库', admin: '系统管理', settings: '个人设置' };
   $('#pageTitle').textContent = titles[view] || view;
   if (state.graphTimer && view !== 'graph') { clearInterval(state.graphTimer); state.graphTimer = null; }
   if (view === 'dashboard') loadDashboard();
@@ -329,6 +329,7 @@ function switchView(view) {
   if (view === 'tasks') loadTasks();
   if (view === 'reviews') loadReviews();
   if (view === 'graph') { loadGraphJobs(); state.graphTimer = setInterval(loadGraphJobs, 5000); }
+  if (view === 'history') loadHistory();
   if (view === 'kb') loadKb();
   if (view === 'admin') loadAdmin();
 }
@@ -347,17 +348,27 @@ async function loadCases() {
   try {
     const data = await api('/api/cases?mine=true');
     $('#caseTable').innerHTML = `<table><thead><tr><th>案号</th><th>分类</th><th>案件名称</th><th>申请人</th><th>任务数</th><th>事项进度</th><th>创建时间</th><th>结果输出</th><th>操作</th></tr></thead><tbody>${data.items.map((c) => {
-      const outputs = (c.outputs || []).map((o) => reportLink(c.id, o.name, o.name)).join('<br>');
+      const isGraph = c.kind === 'graph';
+      const outputs = isGraph
+        ? (c.outputs || []).map((o) => `<a href="/api/graph-translations/${encodeURIComponent(c.id)}/file?name=${encodeURIComponent('final/' + o.name)}" target="_blank" rel="noopener">${esc(o.name)}</a>`).join('<br>')
+        : (c.outputs || []).map((o) => reportLink(c.id, o.name, o.name)).join('<br>');
+      const progressCell = isGraph
+        ? `<td><span class="status ${c.progress?.percent >= 100 ? 'completed' : 'pending'}">${esc(c.progress?.label || '')}</span>${progressBar(c.progress?.percent || 0)}</td>`
+        : caseProgressCell(c);
+      const actions = isGraph
+        ? `<button data-gt-open="${c.id}">${c.progress?.percent >= 100 ? '查看结果' : '预览/确认'}</button>`
+        : `<button data-case-detail="${c.id}">详情</button>${c.latestTaskId ? `<button class="recheck-btn" data-case-recheck="${esc(c.latestTaskId)}">再次执行</button>` : ''}${c.latestTaskId ? `<button data-case-pause="${esc(c.latestTaskId)}">暂停</button><button data-case-cancel="${esc(c.latestTaskId)}" class="danger-btn">终止</button>` : ''}${(c.files || []).map((f) => `<a href="/api/files/${encodeURIComponent(c.id)}/${encodeURIComponent(f.name)}" target="_blank" rel="noopener">${esc(f.name)}</a>`).join(' ')}`;
       return `<tr>
       <td>${esc(c.caseNo)}</td><td>${esc(c.category)}</td><td>${esc(c.fields?.title || '')}</td><td>${esc(c.fields?.applicant || '')}</td>
       <td>${c.taskCount}</td>
-      ${caseProgressCell(c)}
+      ${progressCell}
       <td>${fmtDate(c.createdAt)}</td>
       <td class="outputs">${outputs || '<span class="muted">待出具</span>'}</td>
-      <td class="actions"><button data-case-detail="${c.id}">详情</button>${c.latestTaskId ? `<button class="recheck-btn" data-case-recheck="${esc(c.latestTaskId)}">再次执行</button>` : ''}${c.latestTaskId ? `<button data-case-pause="${esc(c.latestTaskId)}">暂停</button><button data-case-cancel="${esc(c.latestTaskId)}" class="danger-btn">终止</button>` : ''}${c.files.map((f) => `<a href="/api/files/${encodeURIComponent(c.id)}/${encodeURIComponent(f.name)}" target="_blank" rel="noopener">${esc(f.name)}</a>`).join(' ')}</td>
+      <td class="actions">${actions}</td>
     </tr>`; }).join('')}</tbody></table>` || '<p class="muted">暂无工作事项</p>';
     bindPreviewLinks($('#caseTable'));
     $$('[data-case-detail]').forEach((btn) => btn.addEventListener('click', () => showCaseDetail(btn.dataset.caseDetail)));
+    $$('[data-gt-open]').forEach((btn) => btn.addEventListener('click', () => showGraphJob(btn.dataset.gtOpen)));
     $$('[data-case-recheck]').forEach((btn) => btn.addEventListener('click', () => confirmRecheck(btn.dataset.caseRecheck)));
     $$('[data-case-pause]').forEach((btn) => btn.addEventListener('click', () => pauseTask(btn.dataset.casePause)));
     $$('[data-case-cancel]').forEach((btn) => btn.addEventListener('click', () => cancelTask(btn.dataset.caseCancel)));
@@ -429,16 +440,24 @@ async function loadTasks() {
       const pauseBtn = pausable ? `<button data-task-pause="${t.id}">暂停</button>` : '';
       const resumeBtn = resumable ? `<button data-task-resume="${t.id}">恢复</button>` : '';
       const cancelBtn = cancellable ? `<button data-task-cancel="${t.id}" class="danger-btn">终止</button>` : '';
-      return `<tr><td>${esc(t.title)}</td><td>${esc(t.category)}</td><td>${esc(t.ownerName)}</td><td>${esc(t.assigneeName || '未分配')}</td>
+      const isGraph = t.kind === 'graph';
+      const outputs = isGraph
+        ? (t.reviewOutputs || []).map((o) => `<a href="/api/graph-translations/${encodeURIComponent(t.id)}/file?name=${encodeURIComponent('final/' + o.name)}" target="_blank" rel="noopener">${esc(o.name)}</a>`).join('<br>')
+        : (t.reviewOutputs || []).map((o) => reportLink(t.caseId, o.name, `${o.label || `第${o.round}次`}报告`)).join('<br>');
+      const actions = isGraph
+        ? `<button data-gt-open="${t.id}">${t.status === 'awaiting_confirmation' ? '预览确认' : '查看'}</button>`
+        : `<button data-task-detail="${t.id}">详情</button><button data-task-review="${t.id}">核查</button>${canWork ? `<button data-task-submit="${t.id}">提交结果</button><button data-task-skip="${t.id}">跳过</button>` : ''}${isOwner ? pauseBtn + resumeBtn + cancelBtn : ''}`;
+      return `<tr><td>${esc(t.title)}${isGraph ? ' <span class="tag">图形翻译</span>' : ''}</td><td>${esc(t.category)}</td><td>${esc(t.ownerName)}</td><td>${esc(t.assigneeName || '未分配')}</td>
       <td>${fmtDate(dl)}</td><td>${days == null ? '—' : `${days}天`}</td>
-      <td><span class="status ${statusClass(t.status, days)}">${esc(statusLabel(t.status))}</span>${t.paused ? ' <span class="status pending">已暂停</span>' : ''}</td>
+      <td><span class="status ${statusClass(t.status, days)}">${esc(isGraph ? (GT_STATUS[t.status] || t.status) : statusLabel(t.status))}</span>${t.paused ? ' <span class="status pending">已暂停</span>' : ''}</td>
       <td>${progressBar(t.progressPercent)}</td>
-      <td>${esc(t.autoStatus)}</td><td>${esc(t.manualStatus)}</td><td>${esc(t.finalResult || '—')}</td>
-      <td class="outputs">${(t.reviewOutputs || []).map((o) => reportLink(t.caseId, o.name, `${o.label || `第${o.round}次`}报告`)).join('<br>') || '<span class="muted">待出具</span>'}</td>
-      <td class="actions"><button data-task-detail="${t.id}">详情</button><button data-task-review="${t.id}">核查</button>${canWork ? `<button data-task-submit="${t.id}">提交结果</button><button data-task-skip="${t.id}">跳过</button>` : ''}${isOwner ? pauseBtn + resumeBtn + cancelBtn : ''}</td></tr>`;
+      <td>${esc(isGraph ? '—' : t.autoStatus)}</td><td>${esc(isGraph ? '—' : t.manualStatus)}</td><td>${esc(t.finalResult || '—')}</td>
+      <td class="outputs">${outputs || '<span class="muted">待出具</span>'}</td>
+      <td class="actions">${actions}</td></tr>`;
     }).join('')}</tbody></table>` || '<p class="muted">暂无任务</p>';
     bindPreviewLinks($('#taskTable'));
     $$('[data-task-detail]').forEach((b) => b.addEventListener('click', () => showTaskDetail(b.dataset.taskDetail)));
+    $$('[data-gt-open]').forEach((b) => b.addEventListener('click', () => showGraphJob(b.dataset.gtOpen)));
     $$('[data-task-review]').forEach((b) => b.addEventListener('click', () => requestReview(b.dataset.taskReview)));
     $$('[data-task-submit]').forEach((b) => b.addEventListener('click', () => showSubmitModal(b.dataset.taskSubmit)));
     $$('[data-task-skip]').forEach((b) => b.addEventListener('click', () => showSkipModal(b.dataset.taskSkip)));
@@ -1136,6 +1155,33 @@ function gtBindDropzone(side) {
   });
 }
 
+async function loadHistory() {
+  try {
+    const data = await api('/api/history');
+    const items = data.items || [];
+    const el = $('#historyTable');
+    if (!el) return;
+    el.innerHTML = `<table><thead><tr><th>任务</th><th>类型</th><th>状态</th><th>进度</th><th>产出文件</th><th>创建时间</th><th>操作</th></tr></thead><tbody>${items.map((it) => {
+      const isGraph = it.kind === 'graph';
+      const outputs = (it.outputs || []).map((o) => isGraph
+        ? `<a href="/api/graph-translations/${encodeURIComponent(it.id)}/file?name=${encodeURIComponent('final/' + o.name)}" target="_blank" rel="noopener">${esc(o.name)}</a>`
+        : reportLink((it.caseNo || it.id), o.name, o.name)).join('<br>');
+      const statusTxt = isGraph ? (GT_STATUS[it.status] || it.status) : statusLabel(it.status);
+      return `<tr><td>${esc(it.title)}</td><td>${isGraph ? '<span class="tag">图形翻译</span>' : '审核任务'}</td>
+        <td><span class="status ${it.status === 'completed' ? 'completed' : 'pending'}">${esc(statusTxt)}</span></td>
+        <td>${progressBar(it.progressPercent || 0)}</td>
+        <td class="outputs">${outputs || '<span class="muted">无产出</span>'}</td>
+        <td>${fmtDate(it.createdAt)}</td>
+        <td class="actions"><button data-history-open="${esc(it.id)}" data-history-kind="${esc(it.kind)}">查看</button></td></tr>`;
+    }).join('') || '<tr><td colspan="7" class="muted">暂无历史记录</td></tr>'}</tbody></table>`;
+    bindPreviewLinks($('#historyTable'));
+    $$('[data-history-open]').forEach((btn) => btn.addEventListener('click', () => {
+      if (btn.dataset.historyKind === 'graph') showGraphJob(btn.dataset.historyOpen);
+      else showTaskDetail(btn.dataset.historyOpen);
+    }));
+  } catch (err) { toast(err.message, true); }
+}
+
 async function loadGraphJobs() {
   try {
     const data = await api('/api/graph-translations');
@@ -1169,30 +1215,22 @@ function gtImageUrl(jobId, file) {
 
 function gtPreviewHtml(job) {
   const result = job.result || {};
-  const blocks = result.blocks || [];
-  const previews = result.previews || [];
-  const matches = result.matches || [];
-  return blocks.map((block) => {
-    const match = matches.find((m) => m.sourceId === block.id) || {};
-    const blockPreviews = previews.filter((p) => p.blockId === block.id);
-    const shrink = blockPreviews.find((p) => p.layout === 'shrink');
-    const expand = blockPreviews.find((p) => p.layout === 'expand');
-    const textRows = (block.textBlocks || []).map((tb) => {
-      const tr = (result.translations || []).find((t) => t.id === tb.id);
-      return `<tr><td>${esc(tb.text)}</td><td><textarea data-gt-translation="${esc(tb.id)}" rows="2">${esc(tr?.translation || '')}</textarea></td></tr>`;
-    }).join('');
-    return `<div class="panel" style="margin-bottom:16px">
-      <div class="panel-head"><h4>${esc(block.figureNo ? `图 ${block.figureNo}` : block.fileName + ' / 第' + block.pageNo + '页')}</h4>
-        <label>排版选择 <select data-gt-layout="${esc(block.id)}"><option value="shrink">方案A：缩字号（保持原框）</option><option value="expand">方案B：适度扩框</option></select></label></div>
-      <div class="muted">对应方式：${match.method === 'structure' ? '图号/页码对应' : match.method === 'semantic' ? '语义匹配（请核查）' : '未找到对应'} ${match.confidence ? `· 置信度 ${Math.round(match.confidence * 100)}%` : ''}</div>
-      ${match.targetText ? `<div class="notice">B 语种对应内容：${esc(match.targetText.slice(0, 500))}</div>` : ''}
-      <div class="two-col">
-        <div><h4>方案A · 缩字号</h4>${shrink ? `<img class="gt-preview" src="${gtImageUrl(job.id, 'previews/' + shrink.fileName)}" alt="缩字号预览">` : '<p class="muted">无预览</p>'}</div>
-        <div><h4>方案B · 适度扩框</h4>${expand ? `<img class="gt-preview" src="${gtImageUrl(job.id, 'previews/' + expand.fileName)}" alt="扩框预览">` : '<p class="muted">无预览</p>'}</div>
-      </div>
-      <details><summary>核对/修改译文（${(block.textBlocks || []).length} 项）</summary><div class="table-wrap"><table><thead><tr><th>原文</th><th>译文（可修改）</th></tr></thead><tbody>${textRows}</tbody></table></div></details>
-    </div>`;
-  }).join('');
+  const fig = result.figureNo || '?';
+  const pv = result.previews || {};
+  const pairs = result.pairs || [];
+  const textRows = pairs.map((p) => `<tr><td>${esc(p.source)}</td><td><textarea data-gt-translation="${esc(p.id)}" rows="1">${esc(p.translation || '')}</textarea></td><td class="muted">${esc(p.via || '')}</td></tr>`).join('');
+  const warn = (result.warnings || []).length ? `<div class="notice">排版提示：${result.warnings.slice(0, 5).map(esc).join('；')}</div>` : '';
+  return `<div class="panel" style="margin-bottom:16px">
+    <div class="panel-head"><h4>图${esc(fig)}（第 ${esc(result.page || '?')} 页）· 已替换 ${esc(result.changed || 0)} 处中文标注</h4>
+      <label>排版方案 <select data-gt-layout="fig"><option value="shrink">方案A：缩字号（严格保持原框，推荐）</option><option value="expand">方案B：适度扩框</option></select></label></div>
+    <div class="muted">仅翻译图${esc(fig)}，图形线条与方框完整保留；译文借鉴英文版对应图用词，较长的英文自动缩小字号以放入原框。</div>
+    ${warn}
+    <div class="two-col">
+      <div><h4>原图（中文）</h4>${pv.original ? `<img class="gt-preview" src="${gtImageUrl(job.id, 'previews/' + pv.original)}" alt="原图">` : '<p class="muted">无预览</p>'}</div>
+      <div><h4>方案A · 缩字号（英文）</h4>${pv.shrink ? `<img class="gt-preview" src="${gtImageUrl(job.id, 'previews/' + pv.shrink)}" alt="缩字号预览">` : '<p class="muted">无预览</p>'}</div>
+    </div>
+    <details><summary>核对/修改译文（${pairs.length} 项，可与英文版逐一比对）</summary><div class="table-wrap"><table><thead><tr><th>中文原文</th><th>英文译文（可修改）</th><th>来源</th></tr></thead><tbody>${textRows}</tbody></table></div></details>
+  </div>`;
 }
 
 async function showGraphJob(id) {
@@ -1222,13 +1260,13 @@ async function showGraphJob(id) {
 }
 
 async function gtConfirmJob(id) {
-  const layouts = {};
-  const translations = [];
-  $$('[data-gt-layout]').forEach((el) => { layouts[el.dataset.gtLayout] = el.value; });
-  $$('[data-gt-translation]').forEach((el) => { translations.push({ id: el.dataset.gtTranslation, translation: el.value }); });
+  const layoutEl = $('[data-gt-layout]');
+  const layout = layoutEl ? layoutEl.value : 'shrink';
+  const translations = {};
+  $$('[data-gt-translation]').forEach((el) => { translations[el.dataset.gtTranslation] = el.value; });
   openModal('正在生成', '<div class="model-loading"><span class="ml-spinner"></span><span>正在生成最终图片，请稍候…</span></div>', [], { small: true, closable: false });
   try {
-    await api(`/api/graph-translations/${encodeURIComponent(id)}/confirm`, { method: 'POST', body: { layouts, translations }, timeoutMs: 1800000 });
+    await api(`/api/graph-translations/${encodeURIComponent(id)}/confirm`, { method: 'POST', body: { layout, translations }, timeoutMs: 1800000 });
     closeModal();
     toast('最终图片已生成');
     loadGraphJobs();
@@ -1472,6 +1510,7 @@ function bindEvents() {
     finally { submit.disabled = false; submit.textContent = '创建并进入本地队列'; }
   });
   $('#gtRefresh')?.addEventListener('click', loadGraphJobs);
+  $('#historyRefresh')?.addEventListener('click', loadHistory);
   $('#gtTaskTable')?.addEventListener('click', (e) => {
     const open = e.target.closest('[data-gt-open]');
     if (open) showGraphJob(open.dataset.gtOpen);
