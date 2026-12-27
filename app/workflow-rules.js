@@ -30,9 +30,11 @@ const DOC_SIGNALS = {
   ],
   '翻译审核': [
     [/译文|翻译|原文|对照|translation|translated|target language/i, 3],
-    [/[\u4e00-\u9fff]{20,}[\s\S]{0,40}[A-Za-z]{20,}/, 2],
+    [/[\u4e00-\u9fff]{15,}[\s\S]{0,60}[A-Za-z]{20,}|[A-Za-z]{20,}[\s\S]{0,60}[\u4e00-\u9fff]{15,}/, 3],
     [/[\u4e00-\u9fff]/, 0],
     [/信达雅|术语表|术语对照|glossary/i, 2],
+    // 目标语种文档编号（含国别/地区简写，如 HP202600702US / GZHA202500730EP）
+    [/[A-Za-z]{0,8}(?:HA|HP)\d{3,}[A-Z]{2,3}\b/i, 2],
   ],
   '通知书答复审核': [
     [/审查意见通知书| Office Action|office action|拒絶理由通知書|의견제출통지서|補正通知|补正通知书|驳回决定|決定的/i, 4],
@@ -84,6 +86,19 @@ function detectJurisdiction(text, fileNames, hint) {
   };
 }
 
+// 兼容关系：申请文件与翻译件在文本结构上天然重叠（译文仍按权利要求书/说明书排布，
+// 且含目标语种文档编号 HP202600702US 等），不得仅凭申请文件特征判翻译审核为不匹配。
+const COMPATIBLE = {
+  '翻译审核': ['申请文件审核', '其他'],
+  '申请文件审核': ['翻译审核', '其他'],
+  '其他': ['申请文件审核', '翻译审核'],
+};
+// 独占强特征：一旦明显命中，基本可确定资料归属（通知书答复 / 图形翻译）
+const EXCLUSIVE_STRONG = ['通知书答复审核', '图形翻译'];
+function isExclusiveConflict(detected, category) {
+  return EXCLUSIVE_STRONG.includes(detected) && detected !== category && !COMPATIBLE[category]?.includes(detected);
+}
+
 // 资料-事项匹配度核查：确定性优先，返回是否匹配、检测类型、建议事项、理由、法域
 function checkIntakeMatch({ category, text, fileNames, fields }) {
   const corpus = `${String(text || '').slice(0, 30000)}\n${(fileNames || []).join(' ')}`;
@@ -103,6 +118,15 @@ function checkIntakeMatch({ category, text, fileNames, fields }) {
   let confidence = 'high';
   let suggestedCategory = null;
 
+  // 翻译审核的显式线索：源/目标语种选择、目标语种文档编号（含国别/地区简写）
+  const translationHint = category === '翻译审核' && (
+    !!(fields?.sourceLang && fields?.targetLang) ||
+    /[A-Za-z]{0,8}(?:HA|HP)\d{3,}[A-Z]{2,3}\b/i.test(corpus)
+  );
+  if (translationHint) {
+    reasons.push('已识别为翻译审核资料（含源/目标语种设置或目标语种文档编号）；译文通常保留申请文件结构，属正常情形。');
+  }
+
   // 图形翻译已独立，若上传的主要是图片且选了文字审核类，也提示
   if (detectedScore === 0) {
     confidence = 'low';
@@ -110,10 +134,19 @@ function checkIntakeMatch({ category, text, fileNames, fields }) {
   } else {
     reasons.push(`检测到的资料类型最接近「${detected}」（得分 ${detectedScore}，命中：${(ranked[0][1].hits || []).slice(0, 4).join('、') || '特征词'}）。`);
     if (detected !== category) {
-      // 判定偏差：检测分明显高于所选分类，且领先第二名
       const gap = detectedScore - declaredScore;
       const lead = detectedScore - second[1].score;
-      if (detectedScore >= 4 && gap >= 3 && lead >= 1) {
+      // 独占强特征冲突（通知书答复 / 图形翻译）：明显领先则拦截
+      if (isExclusiveConflict(detected, category) && detectedScore >= 4 && gap >= 3 && lead >= 1) {
+        matched = false;
+        confidence = 'high';
+        suggestedCategory = detected;
+        reasons.push(`与所选「${category}」不符：所选分类特征得分仅 ${declaredScore}。判定资料实为「${detected}」类，建议转到对应工作流。`);
+      } else if (COMPATIBLE[category]?.includes(detected)) {
+        // 兼容类别：允许通过，仅提示人工核对
+        confidence = 'medium';
+        reasons.push(`所选「${category}」与「${detected}」资料结构兼容（译文/申请文件均含权利要求书、说明书等），不拦截；请确认语种、双语对应与译文方向。`);
+      } else if (detectedScore >= 4 && gap >= 3 && lead >= 1) {
         matched = false;
         confidence = 'high';
         suggestedCategory = detected === '图形翻译' ? '图形翻译' : detected;
@@ -138,6 +171,7 @@ function checkIntakeMatch({ category, text, fileNames, fields }) {
     detectedScore,
     declaredScore,
     suggestedCategory,
+    translationHint,
     jurisdiction: jur.jurisdiction,
     jurisdictionConfidence: jur.confidence,
     jurisdictionSource: jur.source,
@@ -162,9 +196,9 @@ function profileBasis(category) {
 }
 
 // 三类子工作流差异化提示词（形式必审 + 实质审查 + 法域/信达雅/通知书答复适应性）
-function buildWorkflowPrompt({ category, jurisdiction, domain, tier, formChecklist, substantiveChecklist, glossaryTerms, deterministicSummary, extraRules }) {
+function buildWorkflowPrompt({ category, jurisdiction, domain, domainLabel: explicitDomainLabel, tier, formChecklist, substantiveChecklist, glossaryTerms, deterministicSummary, extraRules }) {
   const jurLabel = (reviewRules.RULES?.jurisdictions?.[jurisdiction]?.label) || jurisdiction || 'CN';
-  const domainLabel = (reviewRules.RULES?.domains?.[domain]?.label) || '通用';
+  const domainLabel = explicitDomainLabel || (reviewRules.RULES?.domains?.[domain]?.label) || '通用';
   const formLines = (formChecklist || []).map((x, i) => `${i + 1}) ${x}`).join('\n');
   const subLines = (substantiveChecklist || []).map((x, i) => `${i + 1}) ${x}`).join('\n');
   const glossary = (glossaryTerms || []).length

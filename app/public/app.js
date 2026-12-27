@@ -377,6 +377,16 @@ function setupWorkbench(view) {
     const opts = f.options.map((o) => `<option value="${esc(o)}">${esc((f.labels && f.labels[o]) || o)}</option>`).join('');
     return `<label>${esc(f.label)}${f.required ? ' *' : ''}<select data-wf="${esc(f.key)}" ${f.required ? 'required' : ''}>${opts}</select></label>`;
   }).join('');
+  // 解析信息确认面板中的子领域下拉：仅翻译审核显示，与左侧表单联动
+  const subCfg = (WORKFLOW_VIEWS.translation.fields || []).find((f) => f.key === 'subDomain');
+  const parseSubWrap = $('#parseSubDomainWrap');
+  const parseSub = $('#parseSubDomain');
+  if (parseSubWrap && parseSub && subCfg) {
+    parseSub.innerHTML = subCfg.options.map((o) => `<option value="${esc(o)}">${esc(o)}</option>`).join('');
+    parseSubWrap.hidden = cfg.category !== '翻译审核';
+    const wfSub = document.querySelector('[data-wf="subDomain"]');
+    if (wfSub) parseSub.value = wfSub.value || '通用';
+  }
 }
 
 function switchView(view) {
@@ -2242,19 +2252,40 @@ function bindEvents() {
       Object.entries(data.fields || {}).forEach(([key, value]) => {
         const input = document.querySelector(`[data-field="${key}"]`);
         if (input) { input.value = value || ''; input.dataset.original = input.value; }
+        const wf = document.querySelector(`[data-wf="${key}"]`);
+        if (wf) { wf.value = value || wf.value; wf.dataset.original = wf.value; }
       });
+      const parseSub = $('#parseSubDomain');
+      if (parseSub && data.fields?.subDomain) parseSub.value = data.fields.subDomain;
       const caseInput = document.querySelector('[data-field="caseNo"]');
       const detected = data.detected || {};
-      $('#parseStatus').textContent = `解析完成：读取文本 ${data.textLength} 字符；图片/PDF OCR 已启用；本地模型${data.usedModel ? '已参与' : '未返回结构化结果'}。请核查并修改。`;
-      // 提取到本所案号或代理人时，正式开始前弹框确认
-      if (detected.caseNo || detected.agent) {
+      const subField = document.querySelector('[data-wf="subDomain"]');
+      const isTranslation = state.activeCategory === '翻译审核';
+      const subOpts = (WORKFLOW_VIEWS.translation.fields.find((f) => f.key === 'subDomain') || {}).options || [];
+      const subLine = isTranslation && detected.subDomain
+        ? `<label style="display:block;margin-top:10px">子领域（语义解读自动选择，可更改）<select id="confirmSubDomain">${subOpts.map((o) => `<option value="${esc(o)}"${o === detected.subDomain ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>` +
+          `<div class="muted">判定依据：${esc(detected.subDomainSource || '语义解读')}${detected.glossaryScore ? `（词库命中 ${detected.glossaryScore} 条）` : ''}</div>`
+        : '';
+      const subNote = isTranslation && detected.subDomain ? `；语义子领域：${esc(detected.subDomain)}` : '';
+      $('#parseStatus').textContent = `解析完成：读取文本 ${data.textLength} 字符；图片/PDF OCR 已启用；本地模型${data.usedModel ? '已参与' : '未返回结构化结果'}${subNote}。请核查并修改。`;
+      // 提取到本所案号、代理人或翻译子领域时，正式开始前弹框确认
+      if (detected.caseNo || detected.agent || subLine) {
         const lines = [];
         if (detected.caseNo) lines.push(`<div><strong>本所案号：</strong>${esc(detected.caseNo)} <span class="muted">（来自${esc(detected.caseNoSource || '文件名/正文')}）</span></div>`);
+        if (detected.targetDocNo) lines.push(`<div><strong>目标语种文档编号：</strong>${esc(detected.targetDocNo)} <span class="muted">（已归入母案号 ${esc(detected.caseNo)}；目标地区 ${esc(detected.region || '')}）</span></div>`);
         if (detected.agent) lines.push(`<div><strong>代理人：</strong>${esc(detected.agent)} <span class="muted">（来自${esc(detected.agentSource || '文件名/正文')}）</span></div>`);
-        lines.push('<div class="muted">已自动填入右侧输入框，请核对无误后确认；如需修改可在输入框中调整。</div>');
+        if (subLine) lines.push(subLine);
+        lines.push('<div class="muted">已自动填入解析信息，请核对无误后确认；如需修改可在确认框或右侧输入框中调整。</div>');
         openModal('提取信息确认', lines.join(''), [
           { label: '返回修改', onClick: () => { caseInput?.focus(); closeModal(); } },
-          { label: '确认无误', primary: true, onClick: closeModal },
+          { label: '确认无误', primary: true, onClick: (modal) => {
+            const picked = modal.querySelector('#confirmSubDomain');
+            if (picked) {
+              if (subField) { subField.value = picked.value; subField.dataset.original = picked.value; }
+              if (parseSub) parseSub.value = picked.value;
+            }
+            closeModal();
+          } },
         ], { small: true });
         return;
       }
@@ -2306,6 +2337,10 @@ function bindEvents() {
   $('#caseForm').addEventListener('submit', (e) => { e.preventDefault(); createCase().catch((err) => toast(err.message, true)); });
   setupCaseFields();
   $('#refreshCases').addEventListener('click', loadCases);
+  $('#parseSubDomain')?.addEventListener('change', (e) => {
+    const wfSub = document.querySelector('[data-wf="subDomain"]');
+    if (wfSub) { wfSub.value = e.target.value; wfSub.dataset.original = e.target.value; }
+  });
   $('#refreshTasks').addEventListener('click', loadTasks);
   $('#taskQueueFilter').addEventListener('change', loadTasks);
   $('#taskCategoryFilter').addEventListener('change', loadTasks);

@@ -1346,27 +1346,52 @@ function regexFallback(text) {
   };
 }
 
-// 本所案号规则：文件名或正文中含 "HA" + 数字（HA 前可有字母，如 GZHA202500730）。
+// 本所案号规则：文件名或正文中含 "HA" 或 "HP" + 数字（前可有字母，如 GZHA202500730、HP202600702）。
+// 目标语种文档编号（母案号 + 目标区域国别/地区简写，如 HP202600702US）归入母案号（我方案号），
+// 同时保留目标语种文档编号与目标地区码供展示与法域识别。所有案号忽略大小写、统一大写。
+const REGION_CODES = new Set([
+  'US', 'EP', 'JP', 'KR', 'CN', 'WO', 'GB', 'DE', 'FR', 'CA', 'AU', 'IN', 'BR', 'RU',
+  'TW', 'HK', 'MO', 'SG', 'IL', 'MX', 'NZ', 'CH', 'ES', 'IT', 'SE', 'NO', 'DK', 'FI',
+  'NL', 'BE', 'AT', 'PL', 'TR', 'ZA', 'ID', 'MY', 'TH', 'VN', 'PH', 'AR', 'CL', 'CO',
+  'AE', 'SA', 'UA', 'CZ', 'HU', 'RO', 'PCT', 'EA', 'AP', 'OA',
+]);
+// 翻译审核子领域候选（与前端「解析信息确认」下拉选框一致）
+const SUBDOMAIN_OPTIONS = ['生物医药', '化学/化合物', '高分子材料', '通信', '软件/计算机', '半导体/物理', '机械/工程', '能源', '环境', '标准必要专利', '法律/法域', '通用'];
+const SUBDOMAIN_ALIAS = {
+  '通用/专利': '通用', '通用': '通用', '生物医药': '生物医药', '化学/化合物': '化学/化合物',
+  '高分子材料': '高分子材料', '通信': '通信', '软件/计算机': '软件/计算机',
+  '半导体/物理': '半导体/物理', '机械/工程': '机械/工程', '能源': '能源',
+  '环境': '环境', '标准必要专利': '标准必要专利', '法律/法域': '法律/法域',
+};
+// 前端子领域标签 -> 规则库 / 词库领域 key
+const SUBDOMAIN_TO_RULE_DOMAIN = {
+  '生物医药': 'biomedical', '化学/化合物': 'chemistry', '高分子材料': 'polymer',
+  '通信': 'telecom', '软件/计算机': 'software', '半导体/物理': 'semiconductor',
+  '机械/工程': 'mechanical', '能源': 'energy', '环境': 'environment',
+  '标准必要专利': 'sep', '法律/法域': 'legal', '通用': 'general',
+};
+const FIRM_CASE_RE = /([A-Za-z]{0,8}(?:HA|HP)\d{3,})([A-Za-z]{2,3})?(?![A-Za-z0-9])/gi;
 function extractFirmCaseNo(fileNames, text) {
-  const re = /[A-Za-z]{0,8}HA\d{3,}/gi;
   const count = new Map();
-  const seen = (s) => {
-    for (const m of String(s || '').matchAll(re)) {
-      const v = m[0].toUpperCase();
-      count.set(v, (count.get(v) || 0) + 1);
+  const targetDocs = new Map(); // 母案号 -> { docNo, region }
+  const scan = (s, weight) => {
+    for (const m of String(s || '').matchAll(FIRM_CASE_RE)) {
+      const base = m[1].toUpperCase();
+      const suffix = m[2] ? m[2].toUpperCase() : '';
+      const region = REGION_CODES.has(suffix) ? suffix : '';
+      const w = weight + (region ? 2 : 0); // 目标语种文档编号是明确的归属线索
+      count.set(base, (count.get(base) || 0) + w);
+      if (region && !targetDocs.has(base)) targetDocs.set(base, { docNo: `${base}${region}`, region });
     }
   };
   // 文件名优先（权重更高），再正文
-  for (const name of fileNames) {
-    for (const m of String(name || '').matchAll(re)) {
-      const v = m[0].toUpperCase();
-      count.set(v, (count.get(v) || 0) + 5);
-    }
-  }
-  seen(text);
-  if (!count.size) return { value: '', source: '' };
+  for (const name of fileNames) scan(name, 5);
+  scan(text, 1);
+  if (!count.size) return { value: '', source: '', targetDocNo: '', region: '' };
   const sorted = [...count.entries()].sort((a, b) => b[1] - a[1] || b[0].length - a[0].length);
-  return { value: sorted[0][0], source: sorted[0][1] >= 5 ? '文件名' : '正文' };
+  const top = sorted[0];
+  const td = targetDocs.get(top[0]) || {};
+  return { value: top[0], source: top[1] >= 5 ? '文件名' : '正文', targetDocNo: td.docNo || '', region: td.region || '' };
 }
 
 // 代理人规则：文件名或正文中出现的人名，优先与系统已登记用户名一致者。
@@ -1409,8 +1434,13 @@ async function parseUploadedFiles(files) {
   const combined = texts.join('\n\n').slice(0, 40000);
   let fields = regexFallback(combined);
   let usedModel = false;
+  let semanticSubDomain = '';
   if (combined) {
-    const prompt = `从以下案件文件中抽取关键信息，只输出 JSON：\n{"caseNo":"","applicant":"","agent":"","title":"","summary":""}\n字段含义：caseNo 案号/申请号，applicant 申请人，agent 代理人或代理机构，title 案件/发明/商标名称，summary 简要摘要。\n不要编造，找不到的字段留空。\n\n文件内容：\n${combined}`;
+    const prompt = `从以下案件文件中抽取关键信息，只输出 JSON：
+{"caseNo":"","applicant":"","agent":"","title":"","summary":"","subDomain":""}
+字段含义：caseNo 案号/申请号，applicant 申请人，agent 代理人或代理机构，title 案件/发明/商标名称，summary 简要摘要。
+subDomain 必须依据全文技术内容语义判断所属子领域，且只能从以下候选中选一个：${SUBDOMAIN_OPTIONS.join('、')}；无法判断时填「通用」。
+不要编造，找不到的字段留空。\n\n文件内容：\n${combined}`;
     try {
       const output = await ollamaGenerate(db.settings.parseModel, prompt, true);
       const parsed = jsonFromText(output);
@@ -1422,20 +1452,35 @@ async function parseUploadedFiles(files) {
           title: String(parsed.title || fields.title || ''),
           summary: String(parsed.summary || fields.summary || ''),
         };
+        const sd = String(parsed.subDomain || '').trim();
+        if (SUBDOMAIN_OPTIONS.includes(sd)) semanticSubDomain = sd;
         usedModel = true;
       }
     } catch (err) {
       log('WARN', `Parse model failed: ${err.message}`);
     }
   }
-  // 确定性规则优先覆盖：本所案号(HA+数字) 与 代理人(系统用户名)
+  // 子领域语义解读：模型语义判定优先，词库领域命中作兜底/交叉校验
+  const glossaryDomain = techGlossary.detectTechDomain(combined);
+  const glossarySubDomain = SUBDOMAIN_ALIAS[glossaryDomain.label] || (SUBDOMAIN_OPTIONS.includes(glossaryDomain.label) ? glossaryDomain.label : '通用');
+  const subDomain = semanticSubDomain || glossarySubDomain;
+  const subDomainSource = semanticSubDomain ? '语义解读（本地模型）' : (glossaryDomain.score > 0 ? `术语词库命中（${glossaryDomain.label}）` : '默认');
+  fields.subDomain = subDomain;
+  // 确定性规则优先覆盖：本所案号(HA/HP+数字，含目标语种文档编号归入母案号) 与 代理人(系统用户名)
   const caseHit = extractFirmCaseNo(fileNames, combined);
   const agentHit = extractAgentFromUsers(fileNames, combined);
   if (caseHit.value) fields.caseNo = caseHit.value;
   if (agentHit.value) fields.agent = agentHit.value;
+  // 案号忽略大小写，统一大写存入
+  fields.caseNo = String(fields.caseNo || '').trim().toUpperCase();
+  if (caseHit.targetDocNo) fields.targetDocNo = caseHit.targetDocNo;
+  if (caseHit.region) fields.region = caseHit.region;
   const detected = {
     caseNo: caseHit.value, caseNoSource: caseHit.source,
+    targetDocNo: caseHit.targetDocNo, region: caseHit.region,
     agent: agentHit.value, agentSource: agentHit.source,
+    subDomain, subDomainSource, semanticSubDomain, glossarySubDomain,
+    glossaryDomain: glossaryDomain.domain, glossaryScore: glossaryDomain.score,
   };
   fs.rmSync(tempDir, { recursive: true, force: true });
   return { fields, detected, textLength: combined.length, usedModel, fileCount: savedFiles.length };
@@ -1743,6 +1788,14 @@ async function runAutoReview(taskId, options = {}) {
   if (task.checkpoints) { task.checkpoints.stage = 'deterministic'; task.checkpoints.extractedAt = new Date().toISOString(); }
   persist('tasks');
   const detectedDomain = reviewRules.detectDomain(combined);
+  // 用户在「解析信息确认」中确认/更改的子领域优先于自动识别，保证确认结果真正生效
+  const confirmedSubDomain = String(caseObj.fields?.subDomain || '').trim();
+  const mappedDomainKey = SUBDOMAIN_TO_RULE_DOMAIN[confirmedSubDomain];
+  if (mappedDomainKey) {
+    detectedDomain.domain = mappedDomainKey;
+    detectedDomain.label = confirmedSubDomain;
+    detectedDomain.confirmedByUser = true;
+  }
   // 拟递交/发文专利局：用户在表单中明确指定的优先，否则按文本特征识别
   const validJur = { CN: 1, US: 1, EP: 1, PCT: 1, JP: 1, KR: 1 };
   const explicitJur = String(caseObj.fields?.jurisdiction || task.jurisdiction || '').toUpperCase();
@@ -1869,7 +1922,8 @@ async function runAutoReview(taskId, options = {}) {
   // 三类子工作流差异化提示词：形式必审 + 实质审查 + 法域/信达雅/通知书答复法规
   // 叠加知识库已审核涉外规则（foreign=true），保留既有规则资产
   const prompt = workflowRules.buildWorkflowPrompt({
-    category: task.category, jurisdiction, domain: detectedDomain.domain, tier: route.tier,
+    category: task.category, jurisdiction, domain: detectedDomain.domain,
+    domainLabel: confirmedSubDomain || detectedDomain.label, tier: route.tier,
     formChecklist, substantiveChecklist, glossaryTerms, deterministicSummary: detSummary,
     extraRules: buildForeignRulesPrompt(task.category),
   }) + (isApplication
@@ -3114,7 +3168,9 @@ async function handleApi(req, res, pathname, method) {
     const now = new Date();
     const caseId = uid('case');
     const datePart = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
-    const caseNo = fields.caseNo || `SW-${datePart}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+    // 案号忽略大小写，统一大写存入；目标语种文档编号归入我方案号（母案号）
+    const caseNo = String(fields.caseNo || `SW-${datePart}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`).trim().toUpperCase();
+    fields.caseNo = caseNo;
     const caseDir = path.join(UPLOADS_DIR, caseId);
     fs.mkdirSync(caseDir, { recursive: true });
     const storedFiles = [];
