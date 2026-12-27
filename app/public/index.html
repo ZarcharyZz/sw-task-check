@@ -204,9 +204,12 @@
 
         <section id="view-history" class="view" hidden>
           <div class="panel">
-            <div class="panel-head"><h3>我的任务历史与产出</h3><button id="historyRefresh" class="ghost">刷新</button></div>
-            <p class="muted">记录你发起或参与的全部审核任务与图形翻译任务及其产出文件。普通用户仅可见自己的历史；复核校验员与超级管理员可查看全部。</p>
+            <div class="panel-head"><h3>我的任务历史与产出</h3><div style="display:flex;gap:8px"><button id="historyRefresh" class="ghost">刷新</button><button id="recoveryScanBtn" class="ghost" data-admin-only>断点巡检</button></div></div>
+            <p class="muted">记录你发起或参与的全部审核任务与图形翻译任务及其产出文件。重复/进一步任务按任务族序号延续命名（前一次+1）；系统自动检查无最终产出的中断任务并回到断点继续或重新开始。普通用户仅可见自己的历史；复核校验员与超级管理员可查看全部。</p>
+            <div id="recoveryResult" class="notice" hidden></div>
             <div id="historyTable" class="table-wrap"></div>
+            <h4 style="margin-top:16px">整体历史任务清单（按任务族）</h4>
+            <div id="lineageTable" class="table-wrap"></div>
           </div>
         </section>
 

@@ -290,7 +290,7 @@ function createGraphTranslationService(deps) {
     }
   }
 
-  return { create, list, get, confirm, retry, filePath, recover, publicJob };
+  return { create, list, get, confirm, retry, retryRun: run, filePath, recover, publicJob };
 }
 
 module.exports = { createGraphTranslationService };

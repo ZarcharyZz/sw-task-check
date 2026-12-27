@@ -1409,31 +1409,55 @@ function gtBindDropzone(side) {
   });
 }
 
+const RELATION_LABEL = { new: '新任务', duplicate: '重复任务', followup: '进一步任务' };
+function lineageTag(li) {
+  if (!li) return '';
+  const rel = RELATION_LABEL[li.relation] || li.relation || '新任务';
+  const cls = li.relation === 'duplicate' ? 'status overdue' : li.relation === 'followup' ? 'status pending' : 'tag';
+  return `<span class="${cls}" title="${esc((li.reasons || []).join('；'))}">第${li.seq || 1}次 · ${esc(rel)}</span>`;
+}
+
 async function loadHistory() {
   try {
     const data = await api('/api/history');
     const items = data.items || [];
     const el = $('#historyTable');
     if (!el) return;
-    el.innerHTML = `<table><thead><tr><th>任务</th><th>类型</th><th>状态</th><th>进度</th><th>产出文件</th><th>创建时间</th><th>操作</th></tr></thead><tbody>${items.map((it) => {
+    el.innerHTML = `<table><thead><tr><th>任务</th><th>类型</th><th>序列/关系</th><th>状态</th><th>进度</th><th>产出文件</th><th>创建时间</th><th>操作</th></tr></thead><tbody>${items.map((it) => {
       const isGraph = it.kind === 'graph';
       const outputs = (it.outputs || []).map((o) => isGraph
         ? `<a href="/api/graph-translations/${encodeURIComponent(it.id)}/file?name=${encodeURIComponent('final/' + o.name)}" target="_blank" rel="noopener">${esc(o.name)}</a>`
         : reportLink((it.caseNo || it.id), o.name, o.name)).join('<br>');
       const statusTxt = isGraph ? (GT_STATUS[it.status] || it.status) : statusLabel(it.status);
+      const bpTag = it.breakpoint && it.breakpoint.broken ? `<span class="status overdue" title="${esc(it.breakpoint.reason || '')}">待断点恢复</span>` : '';
       return `<tr><td>${esc(it.title)}</td><td>${isGraph ? '<span class="tag">图形翻译</span>' : '审核任务'}</td>
-        <td><span class="status ${it.status === 'completed' ? 'completed' : 'pending'}">${esc(statusTxt)}</span></td>
+        <td>${lineageTag(it.lineage)}</td>
+        <td><span class="status ${it.status === 'completed' ? 'completed' : 'pending'}">${esc(statusTxt)}</span> ${bpTag}</td>
         <td>${progressBar(it.progressPercent || 0)}</td>
         <td class="outputs">${outputs || '<span class="muted">无产出</span>'}</td>
         <td>${fmtDate(it.createdAt)}</td>
         <td class="actions"><button data-history-open="${esc(it.id)}" data-history-kind="${esc(it.kind)}">查看</button></td></tr>`;
-    }).join('') || '<tr><td colspan="7" class="muted">暂无历史记录</td></tr>'}</tbody></table>`;
+    }).join('') || '<tr><td colspan="8" class="muted">暂无历史记录</td></tr>'}</tbody></table>`;
     bindPreviewLinks($('#historyTable'));
     $$('[data-history-open]').forEach((btn) => btn.addEventListener('click', () => {
       if (btn.dataset.historyKind === 'graph') showGraphJob(btn.dataset.historyOpen);
       else showTaskDetail(btn.dataset.historyOpen);
     }));
+    loadLineage();
   } catch (err) { toast(err.message, true); }
+}
+
+async function loadLineage() {
+  const el = $('#lineageTable');
+  if (!el) return;
+  try {
+    const data = await api('/api/task-lineage');
+    const groups = data.groups || [];
+    el.innerHTML = `<table><thead><tr><th>案号 / 事项 / 代理人</th><th>任务数</th><th>族内任务序列（前一次+1）</th></tr></thead><tbody>${groups.map((g) => {
+      const chain = g.items.map((x) => `<div style="margin:3px 0">${lineageTag({ seq: x.seq, relation: x.relation })} <span class="muted">${fmtDate(x.createdAt)}</span> ${(x.outputs || []).map((o) => esc(o)).join('、') || '<span class="muted">无产出</span>'}</div>`).join('');
+      return `<tr><td><strong>${esc(g.caseNo || '（无案号）')}</strong><br><span class="muted">${esc(g.category || '')} · ${esc(g.agent || '—')}</span></td><td>${g.count}</td><td>${chain}</td></tr>`;
+    }).join('') || '<tr><td colspan="3" class="muted">暂无任务族记录</td></tr>'}</tbody></table>`;
+  } catch (err) { el.innerHTML = `<p class="muted">加载失败：${esc(err.message)}</p>`; }
 }
 
 async function loadGraphJobs() {
@@ -1790,6 +1814,18 @@ function bindEvents() {
   });
   $('#gtRefresh')?.addEventListener('click', loadGraphJobs);
   $('#historyRefresh')?.addEventListener('click', loadHistory);
+  $('#recoveryScanBtn')?.addEventListener('click', async () => {
+    try {
+      const r = await api('/api/recovery/scan', { method: 'POST' });
+      const box = $('#recoveryResult');
+      if (box) {
+        box.hidden = false;
+        box.textContent = `巡检完成：发现异常 ${r.scanned} 项，自动恢复 ${(r.recovered || []).length} 项，跳过 ${r.skipped || 0} 项。${(r.recovered || []).map((x) => `${x.kind}/${x.action}`).join('；')}`;
+      }
+      toast('断点巡检完成');
+      loadHistory();
+    } catch (err) { toast(err.message, true); }
+  });
   $('#gtTaskTable')?.addEventListener('click', (e) => {
     const open = e.target.closest('[data-gt-open]');
     if (open) showGraphJob(open.dataset.gtOpen);

@@ -28,6 +28,8 @@ const reviewRules = require('./review-rules');
 const workflowRules = require('./workflow-rules');
 const modelProfiles = require('./model-profiles');
 const caseLibraryCore = require('./case-library');
+const taskLineage = require('./task-lineage');
+const taskRecovery = require('./task-recovery');
 const techGlossary = require('./tech-glossary');
 const knowledgeBase = require('./knowledge-base');
 const updateChecker = require('./update-checker');
@@ -52,7 +54,9 @@ function generateReviewDocx(caseNo, round, analysisModel, payload) {
   return new Promise((resolve) => {
     const resultsDir = path.join(UPLOADS_DIR, payload.caseId, 'results');
     fs.mkdirSync(resultsDir, { recursive: true });
-    const name = `${safeFileName(caseNo || 'CASE')}_${modelTag(analysisModel)}_${roundLabel(round)}审核_${stampNow()}.docx`;
+    // 延续命名：重复/进一步任务按任务族序号（前一次+1）命名；否则沿用审核轮次
+    const label = taskLineage.seqLabel(payload.outputSeq || round);
+    const name = `${safeFileName(caseNo || 'CASE')}_${modelTag(analysisModel)}_${label}审核_${stampNow()}.docx`;
     const outPath = path.join(resultsDir, name);
     const tmpDir = path.join(UPLOADS_DIR, '.parse-tmp');
     fs.mkdirSync(tmpDir, { recursive: true });
@@ -418,8 +422,16 @@ function createFolderCaseAndTask(job, files) {
   };
   const deadlines = { customer: job.deadline || null, internal: null, official: null };
   const ownerName = `共享文件夹｜${job.submitter || '匿名'}`;
+  const assignee = assignReviewer(category);
+  const history = taskLineage.buildHistory(db.tasks, db.cases, db.graphTranslations);
+  const lineage = taskLineage.classify({
+    caseNo, category, agent: fields.agent || assignee?.name || ownerName,
+    applicant: fields.applicant || '', title: fields.title || '',
+    fileNames: storedFiles.map((f) => f.name),
+    fileFingerprint: taskLineage.fileFingerprint(storedFiles),
+  }, history);
   const caseObj = {
-    id: caseId, caseNo, ownerId: 'u_sysadmin', ownerName, category, fields, deadlines,
+    id: caseId, caseNo, lineage, ownerId: 'u_sysadmin', ownerName, category, fields, deadlines,
     remark: job.remark || '',
     files: storedFiles.map(({ id, name, size }) => ({ id, name, size })),
     status: 'active', createdAt: now.toISOString(),
@@ -427,10 +439,9 @@ function createFolderCaseAndTask(job, files) {
   };
   db.cases.push(caseObj);
 
-  const assignee = assignReviewer(category);
   const taskId = uid('task');
   const task = {
-    id: taskId, caseId, caseNo,
+    id: taskId, caseId, caseNo, lineage,
     title: `${category}｜${fields.title || caseNo}`,
     category, ownerId: 'u_sysadmin', ownerName,
     assigneeId: assignee ? assignee.id : null,
@@ -773,6 +784,8 @@ function resetForRerun(task) {
   ]) {
     delete task[key];
   }
+  clearCheckpointPayload(task.id);
+  task.checkpoints = { stage: 'created', queuedAt: new Date().toISOString(), autoRecoverCount: task.checkpoints?.autoRecoverCount || 0 };
 }
 
 function taskProgressPercent(task) {
@@ -1128,6 +1141,9 @@ function enqueueCaseClassification(entryId) {
     if (!entry) return;
     const text = String(entry.content || '').slice(0, 9000);
     if (!text.trim()) { entry.classificationStatus = 'deterministic'; persist('caseLibrary'); return; }
+    entry.classificationStatus = 'modeling';
+    entry.classificationStartedAt = new Date().toISOString();
+    persist('caseLibrary');
     const prompt = `你是涉外专利案件案例整理专家。阅读以下案例内容，输出严格 JSON 用于案例自动分类与亮点提取。
 只输出 JSON，不要 Markdown。字段：
 {
@@ -1505,9 +1521,12 @@ function processModelQueue() {
             task.status = 'failed';
             task.autoFinishedAt = new Date().toISOString();
             task.autoError = err.message;
+            task.checkpoints = Object.assign({}, task.checkpoints || {}, { failedAt: new Date().toISOString(), stage: task.checkpoints?.stage || 'created' });
             pushTimeline(task, 'system', '自动校验失败', err.message);
             persist('tasks');
             if (folderWatcher && task.source === 'folder') folderWatcher.onTaskFailed(job.taskId, err.message);
+            // 延迟触发断点巡检，自动从断点继续或重新开始（避免立即重试导致循环）
+            setTimeout(() => { runBreakpointRecovery().catch(() => {}); }, 8000);
           }
         } else {
           job.reject(err);
@@ -1644,6 +1663,10 @@ async function runAutoReview(taskId, options = {}) {
   task.autoStatus = 'running';
   task.status = 'assigned';
   task.autoStartedAt = new Date().toISOString();
+  task.checkpoints = Object.assign({}, task.checkpoints || {}, {
+    stage: 'extract', queuedAt: task.checkpoints?.queuedAt || task.autoStartedAt,
+    autoRecoverCount: task.checkpoints?.autoRecoverCount || 0,
+  });
   persist('tasks');
   if (folderWatcher) folderWatcher.onTaskRunning(taskId);
   const texts = [];
@@ -1652,6 +1675,8 @@ async function runAutoReview(taskId, options = {}) {
     if (extracted.text) texts.push(extracted.text);
   }
   const combined = texts.join('\n\n').slice(0, 40000) || `案件信息：${JSON.stringify(caseObj.fields || {})}`;
+  if (task.checkpoints) { task.checkpoints.stage = 'deterministic'; task.checkpoints.extractedAt = new Date().toISOString(); }
+  persist('tasks');
   const detectedDomain = reviewRules.detectDomain(combined);
   // 拟递交/发文专利局：用户在表单中明确指定的优先，否则按文本特征识别
   const validJur = { CN: 1, US: 1, EP: 1, PCT: 1, JP: 1, KR: 1 };
@@ -1762,6 +1787,8 @@ async function runAutoReview(taskId, options = {}) {
       ? reviewRules.compactExpression(deterministic.expressionInventory)
       : '')
     : detIssuesForPrompt;
+  if (task.checkpoints) { task.checkpoints.stage = 'models'; task.checkpoints.deterministicAt = new Date().toISOString(); }
+  persist('tasks');
 
   // 子领域专业词库命中术语 + 领域词库对照
   let glossaryTerms = [];
@@ -1808,6 +1835,8 @@ async function runAutoReview(taskId, options = {}) {
 
   const localRaw = await ollamaGenerate(route.analysisModel, prompt, true);
   const local = jsonFromText(localRaw) || { result: '无法判断', issues: [], summary: '主审模型未返回结构化结论' };
+  if (task.checkpoints) { task.checkpoints.stage = 'cross'; task.checkpoints.localAt = new Date().toISOString(); }
+  persist('tasks');
   // Focused review verifies the issue list instead of re-reading the full document:
   // smaller prompt, fewer tokens, no repeated long-context pass on 6GB VRAM.
   // 三类子工作流统一本地双模型交叉检验：聚焦问题清单核验，避免长上下文重复与案件材料外传
@@ -1815,6 +1844,8 @@ async function runAutoReview(taskId, options = {}) {
   const crossPrompt = focusedCross ? buildFocusedCrossPrompt(local, deterministic, jurisdiction) : prompt;
   const crossRaw = await ollamaGenerate(route.crossCheckModel, crossPrompt, true);
   const cross = jsonFromText(crossRaw) || { result: '无法判断', issues: [], summary: '复核模型未返回结构化结论' };
+  if (task.checkpoints) { task.checkpoints.stage = 'report'; task.checkpoints.crossAt = new Date().toISOString(); }
+  persist('tasks');
 
   let crossCheckStatus = 'local_only';
   let finalResult = local.result || '无法判断';
@@ -1928,13 +1959,15 @@ async function runAutoReview(taskId, options = {}) {
   }
   pushTimeline(task, 'system', isRecheck ? `第${round}次审核完成` : '自动校验完成', `交叉检验：${crossCheckStatus}；确定性命中：${detIssues.length}；结论：${finalResult}`);
 
-  // 生成审核报告 Word 文件（案号+模型+第n次审核+时间）
+  // 生成审核报告 Word 文件（案号+模型+延续序号+时间）
   task.reviewRound = round;
-  const reportFile = await generateReviewDocx(caseObj.caseNo, round, route.analysisModel, {
+  const outputSeq = Number(task.lineage?.seq) || round;
+  const reportPayload = {
     caseId: caseObj.id,
     caseNo: caseObj.caseNo,
-    roundLabel: roundLabel(round),
-    docTitle: `${caseObj.caseNo} ${roundLabel(round)}审核报告`,
+    outputSeq,
+    roundLabel: taskLineage.seqLabel(outputSeq),
+    docTitle: `${caseObj.caseNo} ${taskLineage.seqLabel(outputSeq)}审核报告`,
     subtitle: `${task.category} · ${detectedDomain.label} · ${jurisdiction} · 规则 v${reviewRules.RULES.version}`,
     taskTitle: task.title,
     category: task.category,
@@ -1958,8 +1991,13 @@ async function runAutoReview(taskId, options = {}) {
     workflowBasis: workflowRules.profileBasis(task.category),
     jurisdictionInfo: workflowRules.getOfficeActionRules().jurisdictions?.[jurisdiction] || null,
     issues: mergedIssues,
-  });
+  };
+  // 断点缓存：报告生成前落盘，若中断可从报告断点直接补生成，无需重跑模型
+  writeCheckpointPayload(task.id, reportPayload);
+  const reportFile = await generateReviewDocx(caseObj.caseNo, round, route.analysisModel, reportPayload);
   if (reportFile) {
+    clearCheckpointPayload(task.id);
+    if (task.checkpoints) { task.checkpoints.stage = 'ingested'; task.checkpoints.reportAt = new Date().toISOString(); }
     task.reviewOutputs = (task.reviewOutputs || []).filter((o) => o.round !== round);
     task.reviewOutputs.push({
       round, label: roundLabel(round), model: modelTag(route.analysisModel),
@@ -1980,6 +2018,138 @@ async function runAutoReview(taskId, options = {}) {
       summary: `确定性命中 ${detIssues.length} 项；交叉检验 ${crossCheckStatus}`,
       issues: mergedIssues,
     });
+  }
+}
+
+// ---- 断点缓存与自动恢复（无最终产出时回到断点继续或重新开始）----
+const CHECKPOINT_DIR = path.join(UPLOADS_DIR, '.checkpoints');
+function checkpointPayloadPath(taskId) {
+  return path.join(CHECKPOINT_DIR, `${String(taskId).replace(/[^A-Za-z0-9_-]/g, '_')}.json`);
+}
+function writeCheckpointPayload(taskId, payload) {
+  try {
+    fs.mkdirSync(CHECKPOINT_DIR, { recursive: true });
+    fs.writeFileSync(checkpointPayloadPath(taskId), JSON.stringify({
+      taskId, savedAt: new Date().toISOString(), payload,
+    }, null, 2), 'utf8');
+  } catch (err) { log('WARN', `断点缓存写入失败 ${taskId}: ${err.message}`); }
+}
+function readCheckpointPayload(taskId) {
+  try {
+    const p = checkpointPayloadPath(taskId);
+    if (!fs.existsSync(p)) return null;
+    return JSON.parse(fs.readFileSync(p, 'utf8'));
+  } catch (_) { return null; }
+}
+function clearCheckpointPayload(taskId) {
+  try { fs.unlinkSync(checkpointPayloadPath(taskId)); } catch (_) { /* ignore */ }
+}
+
+// 从报告断点继续：复用已缓存的报告 payload 直接补生成 Word，无需重跑模型
+async function resumeReportFromCheckpoint(task) {
+  const cached = readCheckpointPayload(task.id);
+  if (!cached || !cached.payload) return false;
+  const payload = cached.payload;
+  const caseObj = db.cases.find((c) => c.id === task.caseId);
+  if (!caseObj) return false;
+  const round = Number(task.reviewRound || payload.outputSeq || 1);
+  const analysisModel = String(payload.analysisModel || task.analysisModel || 'qwen3:14b').split('（')[0];
+  const reportFile = await generateReviewDocx(caseObj.caseNo, round, analysisModel, payload);
+  if (!reportFile) return false;
+  clearCheckpointPayload(task.id);
+  task.reviewOutputs = (task.reviewOutputs || []).filter((o) => o.round !== round);
+  task.reviewOutputs.push({
+    round, label: roundLabel(round), model: modelTag(analysisModel),
+    name: reportFile.name, size: reportFile.size, createdAt: new Date().toISOString(),
+    finalResult: payload.finalResult || task.finalResult || '', caseId: caseObj.id,
+  });
+  task.reviewOutputs.sort((a, b) => a.round - b.round);
+  task.autoStatus = 'completed';
+  if (task.status === 'failed' || task.status === 'running' || task.status === 'assigned') {
+    task.status = task.manualStatus === 'submitted' || task.manualStatus === 'skipped' ? 'completed' : 'waiting_manual';
+  }
+  task.autoError = null;
+  if (task.checkpoints) { task.checkpoints.stage = 'ingested'; task.checkpoints.reportAt = new Date().toISOString(); }
+  pushTimeline(task, 'system', '断点恢复·补生成报告', reportFile.name);
+  persist('tasks');
+  ingestReviewToLibrary(task, caseObj, task.autoReview, payload.finalResult || task.finalResult || '', reportFile.name);
+  const userIds = [task.ownerId, task.assigneeId, ...db.users.filter((u) => u.role === 'verifier').map((u) => u.id)];
+  addNotification(userIds, '断点恢复完成', `任务「${task.title}」已从断点补生成审核报告`, task.id);
+  return true;
+}
+
+// 断点巡检：扫描所有任务流，对无最终产出的中断任务自动回到断点继续或重新开始
+let recoveryRunning = false;
+const MAX_AUTO_RECOVER = 3;
+async function runBreakpointRecovery(manual = false) {
+  // 恢复动作仅「入队」或「补生成报告」，与串行队列不冲突，故不因 modelRunning 跳过
+  if (recoveryRunning) return { scanned: 0, recovered: [], skipped: 0, busy: true };
+  recoveryRunning = true;
+  const recovered = [];
+  let skipped = 0;
+  try {
+    const broken = taskRecovery.scanBreakpoints({
+      tasks: db.tasks, graphTranslations: db.graphTranslations,
+      caseLibrary: db.caseLibrary, uploadsDir: UPLOADS_DIR,
+    });
+    for (const b of broken) {
+      try {
+        if (b.kind === 'review') {
+          const task = db.tasks.find((t) => t.id === b.id);
+          if (!task) continue;
+          const cp = task.checkpoints || (task.checkpoints = {});
+          cp.autoRecoverCount = Number(cp.autoRecoverCount || 0);
+          if (cp.autoRecoverCount >= MAX_AUTO_RECOVER) { skipped += 1; continue; }
+          if (b.action === 'resume_report' && readCheckpointPayload(task.id)) {
+            const ok = await resumeReportFromCheckpoint(task);
+            if (ok) {
+              cp.autoRecoverCount = 0;
+              recovered.push({ kind: 'review', id: task.id, action: 'resume_report', caseNo: task.caseNo });
+              addAudit({ id: 'system', name: '断点恢复', role: 'system' }, 'breakpoint_recover', { taskId: task.id, action: 'resume_report' });
+            }
+          } else {
+            cp.autoRecoverCount += 1;
+            cp.queuedAt = new Date().toISOString();
+            resetForRerun(task);
+            task.checkpoints = cp;
+            pushTimeline(task, 'system', '断点恢复·重新开始', `${b.reason}（自动恢复 ${cp.autoRecoverCount}/${MAX_AUTO_RECOVER}）`);
+            persist('tasks');
+            addAudit({ id: 'system', name: '断点恢复', role: 'system' }, 'breakpoint_recover', { taskId: task.id, action: 'restart', reason: b.reason });
+            if (db.settings.autoReviewEnabled) enqueueAnalysis(task.id);
+            recovered.push({ kind: 'review', id: task.id, action: 'restart', caseNo: task.caseNo });
+          }
+        } else if (b.kind === 'graph') {
+          const job = db.graphTranslations.find((j) => j.id === b.id);
+          if (!job) continue;
+          job.status = 'queued';
+          job.progress = 0;
+          job.error = '';
+          job.stage = '断点恢复·重新开始';
+          job.updatedAt = new Date().toISOString();
+          persist('graphTranslations');
+          insertModelJob({
+            kind: 'graph', taskId: job.id, title: job.title, caseNo: '', deadline: null,
+            run: () => graphTranslation.retryRun(job.id), resolve: () => {}, reject: () => {},
+          });
+          addAudit({ id: 'system', name: '断点恢复', role: 'system' }, 'breakpoint_recover', { jobId: job.id, action: 'graph_restart' });
+          recovered.push({ kind: 'graph', id: job.id, action: 'graph_restart' });
+        } else if (b.kind === 'case_library') {
+          const entry = db.caseLibrary.find((e) => e.id === b.id);
+          if (!entry) continue;
+          entry.classificationStatus = 'deterministic';
+          entry.classificationStartedAt = null;
+          persist('caseLibrary');
+          recovered.push({ kind: 'case_library', id: entry.id, action: 'case_class_restart' });
+        }
+      } catch (err) {
+        log('ERROR', `断点恢复失败 ${b.kind}/${b.id}: ${err.message}`);
+        skipped += 1;
+      }
+    }
+    if (recovered.length) log('INFO', `断点巡检恢复 ${recovered.length} 项（扫描 ${broken.length} 项异常）`);
+    return { scanned: broken.length, recovered, skipped, manual };
+  } finally {
+    recoveryRunning = false;
   }
 }
 
@@ -2162,21 +2332,78 @@ async function handleApi(req, res, pathname, method) {
     const user = requireAuth(req, res);
     if (!user) return;
     const isPrivileged = ['verifier', 'super_admin'].includes(user.role);
+    const lineageIndex = taskLineage.buildHistory(db.tasks, db.cases, db.graphTranslations);
+    const lineageById = new Map(lineageIndex.map((x) => [x.id, x]));
     const tasks = db.tasks.filter((t) => isPrivileged || t.ownerId === user.id || t.assigneeId === user.id)
-      .map((t) => ({
-        id: t.id, kind: 'review', title: t.title, caseNo: (db.cases.find((c) => c.id === t.caseId) || {}).caseNo || '',
-        status: t.status, progressPercent: taskProgressPercent(t),
-        outputs: (t.reviewOutputs || []).map((o) => ({ name: o.name, label: o.label || `第${o.round}次审核`, round: o.round })),
-        createdAt: t.createdAt, updatedAt: t.updatedAt, finalResult: t.finalResult || '',
-      }));
+      .map((t) => {
+        const li = lineageById.get(t.id) || {};
+        return {
+          id: t.id, kind: 'review', title: t.title, caseNo: (db.cases.find((c) => c.id === t.caseId) || {}).caseNo || '',
+          status: t.status, progressPercent: taskProgressPercent(t),
+          outputs: (t.reviewOutputs || []).map((o) => ({ name: o.name, label: o.label || `第${o.round}次审核`, round: o.round })),
+          createdAt: t.createdAt, updatedAt: t.updatedAt, finalResult: t.finalResult || '',
+          agent: li.agent || '', category: t.category || '',
+          lineage: t.lineage || (li.seq ? { seq: li.seq, relation: 'new', familyKey: li.familyKey } : null),
+          breakpoint: taskRecovery.detectReviewBreakpoint(t, { uploadsDir: UPLOADS_DIR }),
+        };
+      });
     const graphJobs = visibleGraphJobs(user).map((j) => ({
       id: j.id, kind: 'graph', title: j.title, caseNo: '',
       status: j.status, progressPercent: j.progress || 0,
       outputs: (j.finalFiles || []).map((f) => ({ name: f.fileName, label: `替换图(${f.layout === 'expand' ? '扩框' : '缩字号'})`, round: 1 })),
       createdAt: j.createdAt, updatedAt: j.updatedAt, finalResult: j.status === 'completed' ? '已导出替换图' : '',
+      breakpoint: taskRecovery.detectGraphBreakpoint(j),
     }));
     const items = tasks.concat(graphJobs).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
     return sendJson(res, 200, { items, scope: isPrivileged ? 'all' : 'mine' });
+  }
+
+  // 整体历史任务清单（按任务族分组，含延续序号/重复或进一步判定）
+  if (pathname === '/api/task-lineage' && method === 'GET') {
+    const user = requireAuth(req, res);
+    if (!user) return;
+    const isPrivileged = ['verifier', 'super_admin'].includes(user.role);
+    const all = taskLineage.buildHistory(db.tasks, db.cases, db.graphTranslations);
+    const items = isPrivileged ? all : all.filter((x) => {
+      const t = db.tasks.find((y) => y.id === x.id);
+      const g = db.graphTranslations.find((y) => y.id === x.id);
+      return (t && (t.ownerId === user.id || t.assigneeId === user.id)) || (g && g.ownerId === user.id);
+    });
+    const families = new Map();
+    for (const it of items) {
+      if (!families.has(it.familyKey)) families.set(it.familyKey, []);
+      families.get(it.familyKey).push(it);
+    }
+    const groups = [...families.values()].map((g) => ({
+      familyKey: g[0].familyKey,
+      caseNo: g[0].caseNo, category: g[0].category, agent: g[0].agent,
+      count: g.length,
+      items: g.sort((a, b) => (a.seq || 0) - (b.seq || 0)).map((x) => ({
+        id: x.id, kind: x.kind, seq: x.seq, relation: (x.lineage && x.lineage.relation) || (x.seq > 1 ? 'followup' : 'new'),
+        title: x.title, status: x.status, outputs: x.outputs, fileNames: x.fileNames,
+        createdAt: x.createdAt,
+      })),
+    })).sort((a, b) => String(b.items[b.items.length - 1].createdAt).localeCompare(String(a.items[a.items.length - 1].createdAt)));
+    return sendJson(res, 200, { groups, total: items.length });
+  }
+
+  // 断点巡检：查看或手动触发（手动触发仅管理员）
+  if (pathname === '/api/recovery/scan' && method === 'GET') {
+    const user = requireAuth(req, res);
+    if (!user) return;
+    return sendJson(res, 200, {
+      broken: taskRecovery.scanBreakpoints({
+        tasks: db.tasks, graphTranslations: db.graphTranslations,
+        caseLibrary: db.caseLibrary, uploadsDir: UPLOADS_DIR,
+      }),
+    });
+  }
+  if (pathname === '/api/recovery/scan' && method === 'POST') {
+    const user = requireAuth(req, res, { roles: ['super_admin'] });
+    if (!user) return;
+    const result = await runBreakpointRecovery(true);
+    addAudit(user, 'breakpoint_recovery_manual', { recovered: result.recovered.length, scanned: result.scanned });
+    return sendJson(res, 200, result);
   }
 
   // ---- 案例集：外部导入 / 审核并入 / 多维统计 / 汇总导出（仅管理员+可导出）----
@@ -2681,9 +2908,19 @@ async function handleApi(req, res, pathname, method) {
       internal: body.internalDeadline || null,
       official: body.officialDeadline || null,
     };
+    const assignee = assignReviewer(category);
+    // 整体历史任务清单：依据待处理文件、任务事项、代理人判定重复/进一步任务，产出命名延续前一次+1
+    const history = taskLineage.buildHistory(db.tasks, db.cases, db.graphTranslations);
+    const lineage = taskLineage.classify({
+      caseNo, category, agent: fields.agent || assignee?.name || user.name,
+      applicant: fields.applicant || '', title: fields.title || '',
+      fileNames: storedFiles.map((f) => f.name),
+      fileFingerprint: taskLineage.fileFingerprint(storedFiles),
+    }, history);
     const caseObj = {
       id: caseId,
       caseNo,
+      lineage,
       ownerId: user.id,
       ownerName: user.name,
       category,
@@ -2699,12 +2936,12 @@ async function handleApi(req, res, pathname, method) {
     };
     db.cases.push(caseObj);
 
-    const assignee = assignReviewer(category);
     const taskId = uid('task');
     const task = {
       id: taskId,
       caseId,
       caseNo,
+      lineage,
       title: `${category}｜${fields.title || caseNo}`,
       category,
       jurisdiction: fields.jurisdiction || '',
@@ -2745,6 +2982,7 @@ async function handleApi(req, res, pathname, method) {
     return sendJson(res, 200, {
       case: caseObj,
       task,
+      lineage,
       estimate: { minutes: estMinutes, longRunning: estMinutes >= 30, queueAhead },
     });
   }
@@ -3753,6 +3991,10 @@ server.listen(PORT, HOST, () => {
   setTimeout(() => { unloadIdleModels().catch(() => {}); }, 5000);
   setTimeout(() => { runDailyBackup(); }, 15000);
 });
+// 定时断点巡检：每 5 分钟自动检查无最终产出的中断任务并恢复
+setInterval(() => {
+  runBreakpointRecovery().catch((err) => log('ERROR', `定时断点巡检失败: ${err.message}`));
+}, 5 * 60 * 1000);
 
 // 每日本地明文备份到 D:\sw-task-check-backup\YYYYMMDD（不加密，保留 30 天）。
 // 服务内建调度，不依赖管理员权限的 Windows 计划任务；每小时检查当天是否已备份。
@@ -3827,8 +4069,12 @@ if (db.settings.autoReviewEnabled) {
     task.autoStatus = 'queued';
     task.autoStartedAt = null;
     task.autoError = null;
+    const now = new Date().toISOString();
+    task.checkpoints = Object.assign({}, task.checkpoints || {}, { stage: 'created', queuedAt: now });
     pushTimeline(task, 'system', '自动校验恢复', '服务重启，任务按期限优先重新排队执行');
     persist('tasks');
     enqueueAnalysis(task.id);
   }
 }
+// 启动恢复后立即做一次断点巡检，覆盖 failed 与「完成但无最终产出」的任务
+setTimeout(() => { runBreakpointRecovery().catch((err) => log('ERROR', `启动断点巡检失败: ${err.message}`)); }, 20000);
