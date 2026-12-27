@@ -2334,7 +2334,19 @@ async function runBreakpointRecovery(manual = false) {
           if (!task) continue;
           const cp = task.checkpoints || (task.checkpoints = {});
           cp.autoRecoverCount = Number(cp.autoRecoverCount || 0);
-          if (cp.autoRecoverCount >= MAX_AUTO_RECOVER) { skipped += 1; continue; }
+          if (cp.autoRecoverCount >= MAX_AUTO_RECOVER) {
+            skipped += 1;
+            // 达上限后不再静默跳过：时间线 + 通知明确告知需人工介入及可能原因
+            if (!cp.notifyRecoverLimit) {
+              cp.notifyRecoverLimit = true;
+              pushTimeline(task, 'system', '自动恢复已达上限', `${b.reason}；已连续自动恢复 ${cp.autoRecoverCount} 次仍未成功，暂停自动重跑，请检查本地模型服务后手动点「重新执行」或改用本机稳定模型`);
+              addNotification([task.ownerId, ...db.users.filter((u) => u.role === 'super_admin').map((u) => u.id)],
+                '任务自动恢复已达上限', `任务「${task.title}」多次自动恢复失败（${task.autoError || '未知错误'}），已暂停自动重跑，请手动重新执行或检查本地模型服务`,
+                task.id, `recover_limit_${task.id}_${cp.autoRecoverCount}`);
+              persist('tasks');
+            }
+            continue;
+          }
           if (b.action === 'resume_report' && readCheckpointPayload(task.id)) {
             const ok = await resumeReportFromCheckpoint(task);
             if (ok) {
@@ -4424,8 +4436,15 @@ async function handleApi(req, res, pathname, method) {
     if (!db.settings.autoReviewEnabled) return sendJson(res, 400, { error: '自动校验未启用，无法重新执行' });
     const info = taskProgressInfo(task);
     if (!info.retryAvailable) return sendJson(res, 400, { error: '当前任务尚未满足重新执行条件' });
+    const oldModel = task.analysisModel || '';
+    if (body.analysisModel && modelProfiles.PROFILES[body.analysisModel]) {
+      task.analysisModel = body.analysisModel;
+    }
     resetForRerun(task);
-    pushTimeline(task, user.id, '重新执行自动校验', '手动重新排队');
+    // 手动重新执行重置自动恢复预算，允许新一轮断点恢复
+    task.checkpoints = Object.assign({}, task.checkpoints, { autoRecoverCount: 0, notifyRecoverLimit: false });
+    pushTimeline(task, user.id, '重新执行自动校验',
+      '手动重新排队（自动恢复预算已重置）' + (task.analysisModel !== oldModel ? `；主审模型 ${oldModel || '默认'} → ${task.analysisModel}` : ''));
     persist('tasks');
     addAudit(user, 'retry_auto_review', { taskId: task.id });
     enqueueAnalysis(task.id);
