@@ -303,3 +303,11 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .lang-dropzone { padding: 16px; margin-top: 8px; margin-bottom: 6px; border-color: #a9c2f0; background: #f4f8ff; }
 .lang-dropzone strong { color: #173269; font-size: 13px; }
 #wfFields label + .lang-dropzone { margin-top: 6px; }
+
+/* 文件形式快速审查：进行中弹框与审查结论 */
+.parse-progress-box { display: grid; gap: 12px; justify-items: center; text-align: center; padding: 18px 10px; }
+.parse-progress-box .spinner { width: 34px; height: 34px; border: 3px solid #d9e4fb; border-top-color: var(--primary); border-radius: 50%; animation: sw-spin .8s linear infinite; }
+@keyframes sw-spin { to { transform: rotate(360deg); } }
+.form-audit { padding: 10px 12px; background: #f7f9fc; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 10px; font-size: 12px; }
+.form-audit-row { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px dashed #e5eaf2; }
+.form-audit-row:last-child { border-bottom: none; }

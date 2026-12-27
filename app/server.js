@@ -34,6 +34,7 @@ const reviewRoster = require('./review-roster');
 const reviewTasks = require('./review-tasks');
 const techGlossary = require('./tech-glossary');
 const languageDetect = require('./language-detect');
+const releaseManager = require('./release-manager');
 const knowledgeBase = require('./knowledge-base');
 const updateChecker = require('./update-checker');
 const PYTHON_BIN = process.env.PYTHON_BIN || 'python';
@@ -1037,6 +1038,23 @@ function extractTextFromFile(filePath) {
   });
 }
 
+// 快速文本层读取：仅用于解析阶段的文件名/形式审查，不做任何 OCR 或大模型推理，超时 10 秒强杀
+function extractTextFast(filePath) {
+  return new Promise((resolve) => {
+    const py = spawn(process.env.PYTHON_BIN || 'python', [path.join(APP_DIR, 'extract_text.py'), filePath, '--fast'], {
+      cwd: APP_DIR,
+      windowsHide: true,
+    });
+    let stdout = '';
+    let stderr = '';
+    const timer = setTimeout(() => { try { py.kill(); } catch (_) {} }, 10000);
+    py.stdout.on('data', (c) => { stdout += c.toString(); });
+    py.stderr.on('data', (c) => { stderr += c.toString(); });
+    py.on('close', (code) => { clearTimeout(timer); resolve({ text: stdout.trim(), ok: code === 0, stderr: stderr.trim() }); });
+    py.on('error', (err) => { clearTimeout(timer); resolve({ text: '', ok: false, stderr: err.message }); });
+  });
+}
+
 function runPatentChecks(text, jurisdiction, domain) {
   return new Promise((resolve) => {
     const tmpDir = path.join(UPLOADS_DIR, '.parse-tmp');
@@ -1414,83 +1432,104 @@ function extractAgentFromUsers(fileNames, text) {
   return { value, source, matchedUser: hit.matchedUser };
 }
 
-async function parseUploadedFiles(files) {
+// 解析阶段允许的文件形式
+const PARSE_ALLOWED_EXTS = new Set([
+  '.pdf', '.docx', '.doc', '.txt', '.md', '.csv', '.json', '.xml', '.html', '.htm',
+  '.png', '.jpg', '.jpeg', '.bmp', '.tif', '.tiff', '.webp',
+]);
+function formOfExt(ext) {
+  if (['.pdf'].includes(ext)) return 'PDF 文档';
+  if (['.docx', '.doc'].includes(ext)) return 'Word 文档';
+  if (['.png', '.jpg', '.jpeg', '.bmp', '.tif', '.tiff', '.webp'].includes(ext)) return '图片';
+  if (['.txt', '.md', '.csv', '.json', '.xml', '.html', '.htm'].includes(ext)) return '文本/网页';
+  return '其他';
+}
+
+// 快速解析：仅做文件名、文件形式与任务类别的确定性快速审查（秒级），
+// 不进入全局串行模型队列、不调用大模型、不做 OCR。实质内容审核在正式任务阶段执行。
+async function parseUploadedFiles(files, category) {
+  const startedAt = Date.now();
   const tempDir = path.join(UPLOADS_DIR, '.parse-tmp', uid('p'));
   fs.mkdirSync(tempDir, { recursive: true });
-  const texts = [];
-  const savedFiles = [];
-  const fileNames = [];
-  const fileLanguages = [];
+  const prepared = [];
   let fileIndex = 0;
   for (const file of files) {
-    const idx = fileIndex++;
     const name = safeFileName(file.name);
-    fileNames.push(file.name || name);
     const filePath = path.join(tempDir, name);
     const dataUrl = String(file.dataUrl || '');
     const match = dataUrl.match(/^data:[^;]*;base64,(.*)$/s);
     if (!match) continue;
-    fs.writeFileSync(filePath, Buffer.from(match[1], 'base64'));
-    savedFiles.push(filePath);
-    const extracted = await extractTextFromFile(filePath);
-    const det = languageDetect.detectLanguage(extracted.text);
-    fileLanguages.push({ index: idx, name: file.name || name, lang: det.lang, script: det.script, confidence: det.confidence, chars: det.chars });
-    if (extracted.text) texts.push(extracted.text);
+    const buf = Buffer.from(match[1], 'base64');
+    fs.writeFileSync(filePath, buf);
+    const ext = path.extname(name).toLowerCase();
+    prepared.push({ index: fileIndex++, name: file.name || name, safeName: name, filePath, size: buf.length, ext });
   }
-  const combined = texts.join('\n\n').slice(0, 40000);
-  let fields = regexFallback(combined);
-  let usedModel = false;
-  let semanticSubDomain = '';
-  if (combined) {
-    const prompt = `从以下案件文件中抽取关键信息，只输出 JSON：
-{"caseNo":"","applicant":"","agent":"","title":"","summary":"","subDomain":""}
-字段含义：caseNo 案号/申请号，applicant 申请人，agent 代理人或代理机构，title 案件/发明/商标名称，summary 简要摘要。
-subDomain 必须依据全文技术内容语义判断所属子领域，且只能从以下候选中选一个：${SUBDOMAIN_OPTIONS.join('、')}；无法判断时填「通用」。
-不要编造，找不到的字段留空。\n\n文件内容：\n${combined}`;
-    try {
-      const output = await ollamaGenerate(db.settings.parseModel, prompt, true);
-      const parsed = jsonFromText(output);
-      if (parsed && typeof parsed === 'object') {
-        fields = {
-          caseNo: String(parsed.caseNo || fields.caseNo || ''),
-          applicant: String(parsed.applicant || fields.applicant || ''),
-          agent: String(parsed.agent || fields.agent || ''),
-          title: String(parsed.title || fields.title || ''),
-          summary: String(parsed.summary || fields.summary || ''),
-        };
-        const sd = String(parsed.subDomain || '').trim();
-        if (SUBDOMAIN_OPTIONS.includes(sd)) semanticSubDomain = sd;
-        usedModel = true;
-      }
-    } catch (err) {
-      log('WARN', `Parse model failed: ${err.message}`);
-    }
+  // 并行快速读取文本层（最多前 8 个文件，仅用于案号/语种/子领域/形式初判），单个超时 10 秒
+  const fastResults = await Promise.all(prepared.slice(0, 8).map(async (p) => {
+    const ex = await extractTextFast(p.filePath);
+    return { index: p.index, text: ex.text || '' };
+  }));
+  const textByIdx = new Map(fastResults.map((r) => [r.index, r.text]));
+  const fileNames = prepared.map((p) => p.name);
+  const fileLanguages = [];
+  const fileForms = [];
+  for (const p of prepared) {
+    const t = textByIdx.get(p.index) || '';
+    const det = languageDetect.detectLanguage(`${p.name}\n${t}`);
+    fileLanguages.push({ index: p.index, name: p.name, lang: det.lang, script: det.script, confidence: det.confidence, chars: det.chars });
+    fileForms.push({
+      index: p.index, name: p.name, ext: p.ext || '', size: p.size,
+      form: formOfExt(p.ext), extOk: PARSE_ALLOWED_EXTS.has(p.ext),
+      textChars: t.length, needsOcr: formOfExt(p.ext) === '图片',
+      lang: det.lang,
+    });
   }
-  // 子领域语义解读：模型语义判定优先，词库领域命中作兜底/交叉校验
-  const glossaryDomain = techGlossary.detectTechDomain(combined);
+  const combined = fastResults.map((r) => r.text).filter(Boolean).join('\n\n').slice(0, 8000);
+  const fields = regexFallback(combined);
+  // 子领域：基于文件名 + 轻量文本层的专业词库命中（确定性，不做大模型推理）
+  const glossaryDomain = techGlossary.detectTechDomain(`${fileNames.join(' ')}\n${combined}`);
   const glossarySubDomain = SUBDOMAIN_ALIAS[glossaryDomain.label] || (SUBDOMAIN_OPTIONS.includes(glossaryDomain.label) ? glossaryDomain.label : '通用');
-  const subDomain = semanticSubDomain || glossarySubDomain;
-  const subDomainSource = semanticSubDomain ? '语义解读（本地模型）' : (glossaryDomain.score > 0 ? `术语词库命中（${glossaryDomain.label}）` : '默认');
+  const subDomain = glossarySubDomain;
+  const subDomainSource = glossaryDomain.score > 0 ? `语义解读（文本特征+专业词库：${glossaryDomain.label}）` : '默认（通用）';
   fields.subDomain = subDomain;
-  // 确定性规则优先覆盖：本所案号(HA/HP+数字，含目标语种文档编号归入母案号) 与 代理人(系统用户名)
+  // 确定性规则：本所案号(HA/HP+数字，含目标语种文档编号归入母案号) 与 代理人(系统用户名)
   const caseHit = extractFirmCaseNo(fileNames, combined);
   const agentHit = extractAgentFromUsers(fileNames, combined);
   if (caseHit.value) fields.caseNo = caseHit.value;
   if (agentHit.value) fields.agent = agentHit.value;
-  // 案号忽略大小写，统一大写存入
   fields.caseNo = String(fields.caseNo || '').trim().toUpperCase();
   if (caseHit.targetDocNo) fields.targetDocNo = caseHit.targetDocNo;
   if (caseHit.region) fields.region = caseHit.region;
+  // 文件形式审查结论
+  const formIssues = [];
+  for (const f of fileForms) {
+    if (!f.extOk) formIssues.push(`${f.name}：不支持的文件格式${f.ext ? '（' + f.ext + '）' : ''}`);
+    if (f.size === 0) formIssues.push(`${f.name}：空文件`);
+    if (f.needsOcr) formIssues.push(`${f.name}：图片文件，正式审核阶段将启用 OCR 识别`);
+  }
+  const match = category ? workflowRules.checkIntakeMatch({ category, text: combined, fileNames }) : null;
+  const formAudit = {
+    durationMs: Date.now() - startedAt,
+    files: fileForms,
+    issues: formIssues,
+    ok: formIssues.length === 0,
+    match: match ? {
+      matched: match.matched, confidence: match.confidence,
+      detectedCategory: match.detectedCategory, suggestedCategory: match.suggestedCategory,
+      reasons: match.reasons,
+    } : null,
+    hint: '本步骤仅做文件名与文件形式的快速审查，不进行实质内容审核；实质审核在正式任务中执行。',
+  };
   const detected = {
     caseNo: caseHit.value, caseNoSource: caseHit.source,
     targetDocNo: caseHit.targetDocNo, region: caseHit.region,
     agent: agentHit.value, agentSource: agentHit.source,
-    subDomain, subDomainSource, semanticSubDomain, glossarySubDomain,
+    subDomain, subDomainSource, semanticSubDomain: subDomain, glossarySubDomain,
     glossaryDomain: glossaryDomain.domain, glossaryScore: glossaryDomain.score,
     fileLanguages, language: languageDetect.summarizeLanguages(fileLanguages).lang,
   };
   fs.rmSync(tempDir, { recursive: true, force: true });
-  return { fields, detected, textLength: combined.length, usedModel, fileCount: savedFiles.length };
+  return { fields, detected, formAudit, textLength: combined.length, usedModel: false, fileCount: prepared.length };
 }
 
 // One global serial queue for every local-model job: automatic reviews and parse/OCR.
@@ -1504,6 +1543,44 @@ let queueSuspended = false;
 let emergencyAbortController = null;
 let emergencyStopMode = false;
 const QUEUE_CONTROLLERS = new Set(['chenggang', 'qinjie', 'zhaojiajun', 'gaozidan', 'zhuzhengqiang']);
+
+// 发版缓冲：向 release-manager 注入当前在途任务探测
+releaseManager.setInflightProvider(() => {
+  const unfinished = db.tasks.filter((t) => !isTerminal(t) && ['queued', 'running'].includes(t.autoStatus)).length;
+  const graphBusy = (db.graphTranslations || []).filter((g) => ['queued', 'running'].includes(g.status)).length;
+  return {
+    running: modelRunning || !!modelCurrentJob,
+    queued: modelQueue.length + Math.max(0, unfinished - modelQueue.length) + graphBusy,
+    uploaded: 0,
+  };
+});
+
+// 受控安全重启：新进程独立启动并接管端口后，旧进程再退出，避免影响在途任务
+let restartScheduled = false;
+function scheduleSafeRestart(reason) {
+  if (restartScheduled) return;
+  restartScheduled = true;
+  log('INFO', `发版安全重启：${reason || '新版本上线'}`);
+  addAudit({ id: 'system', name: '发版系统', role: 'system' }, 'release_restart', { reason: String(reason || '').slice(0, 200) });
+  try {
+    // 先确保关键数据落盘
+    ['tasks', 'cases', 'settings', 'caseLibrary', 'graphTranslations', 'reviewTasks'].forEach((k) => {
+      try { persist(k); } catch (_) { /* ignore */ }
+    });
+  } catch (_) { /* ignore */ }
+  const child = spawn(process.execPath, [path.join(APP_DIR, 'server.js')], {
+    cwd: APP_DIR,
+    detached: true,
+    stdio: 'ignore',
+    windowsHide: true,
+    env: { ...process.env, SW_RESTART_REASON: String(reason || '') },
+  });
+  child.unref();
+  setTimeout(() => {
+    try { server.close(); } catch (_) { /* ignore */ }
+    setTimeout(() => process.exit(0), 800);
+  }, 1500);
+}
 
 function queueRankOf(taskOrId) {
   const id = typeof taskOrId === 'string' ? taskOrId : taskOrId?.id;
@@ -1661,6 +1738,11 @@ function processModelQueue() {
         processModelQueue();
         if (!modelRunning && !modelQueue.length) {
           unloadIdleModels().catch((err) => log('WARN', `空闲模型卸载失败: ${err.message}`));
+          // 发版缓冲闸门：队列清空且无在途任务时自动完成暂存的待上线版本
+          try {
+            const flushed = releaseManager.tryFlushPending();
+            if (flushed && flushed.activated) scheduleSafeRestart('发版缓冲闸门放行');
+          } catch (err) { log('WARN', `发版缓冲检查失败: ${err.message}`); }
         }
       });
     });
@@ -3159,8 +3241,10 @@ async function handleApi(req, res, pathname, method) {
     if (!user) return;
     const files = Array.isArray(body.files) ? body.files.filter((f) => f && f.dataUrl).slice(0, 20) : [];
     if (!files.length) return sendJson(res, 400, { error: '请先选择或拖入文件' });
-    const parsed = await enqueueParseJob(() => parseUploadedFiles(files));
-    addAudit(user, 'parse_files', { count: files.length, textLength: parsed.textLength });
+    // 快速形式审查：独立于全局串行模型队列，不调用大模型/OCR，秒级返回
+    const category = String(body.category || '');
+    const parsed = await parseUploadedFiles(files, category);
+    addAudit(user, 'parse_files', { count: files.length, textLength: parsed.textLength, durationMs: parsed.formAudit?.durationMs, category });
     return sendJson(res, 200, parsed);
   }
 
@@ -4193,6 +4277,40 @@ async function handleApi(req, res, pathname, method) {
       const result = verifyAuditChain();
       addAudit(user, 'verify_audit_chain', { ok: result.ok, count: result.count });
       return sendJson(res, 200, result);
+    }
+
+    // 更新 / 发版缓冲机制（仅超级管理员朱正强）
+    if (pathname === '/api/admin/releases' && method === 'GET') {
+      return sendJson(res, 200, releaseManager.summary());
+    }
+    if (pathname === '/api/admin/releases/stage' && method === 'POST') {
+      const pending = releaseManager.stage({
+        version: body.version, title: body.title, changes: body.changes, fixes: body.fixes,
+        note: body.note, source: body.source || 'workbuddy', stagedBy: user.name,
+      });
+      addAudit(user, 'release_stage', { version: pending.version, title: pending.title, changes: pending.changes.length, fixes: pending.fixes.length });
+      return sendJson(res, 200, { pending, summary: releaseManager.summary() });
+    }
+    if (pathname === '/api/admin/releases/cancel' && method === 'POST') {
+      const db = releaseManager.cancelStage();
+      addAudit(user, 'release_cancel', { previousPending: db.pending });
+      return sendJson(res, 200, { ok: true, summary: releaseManager.summary() });
+    }
+    if (pathname === '/api/admin/releases/activate' && method === 'POST') {
+      const result = releaseManager.requestActivation({ actorName: user.name, source: 'manual', force: !!body.force });
+      addAudit(user, 'release_activate', {
+        activated: result.activated, buffered: result.buffered, version: result.version || result.pending?.version,
+        blockers: result.preflight?.blockers || [],
+      });
+      return sendJson(res, 200, result);
+    }
+    if (pathname === '/api/admin/releases/restart' && method === 'POST') {
+      // 仅在闸门放行时允许安全重启以加载新代码
+      const pf = releaseManager.preflight();
+      if (!pf.safe) return sendJson(res, 409, { error: '存在在途任务，暂不能重启', preflight: pf });
+      addAudit(user, 'release_restart_request', { currentVersion: releaseManager.load().currentVersion });
+      scheduleSafeRestart('朱正强手动上线重启生效');
+      return sendJson(res, 200, { ok: true, message: '正在安全重启服务以加载新版本，在途任务由启动恢复机制接管。' });
     }
 
     // 朱正强：全链路不可篡改日志汇总与分类显示

@@ -1221,8 +1221,104 @@ async function loadAdmin() {
   if (tab === 'users') await renderUsers();
   if (tab === 'glossary') await loadGlossary();
   if (tab === 'updates') await loadUpdates();
+  if (tab === 'releases') await loadReleases();
   if (tab === 'settings') await loadSettings();
   if (tab === 'backup') await renderAudit();
+}
+
+// ---- 版本与发版缓冲（超管朱正强） ----
+async function loadReleases() {
+  try {
+    const d = await api('/api/admin/releases');
+    const pf = d.preflight || {};
+    const bufferCls = pf.safe ? 'notice' : 'notice';
+    $('#releasesBuffer').className = bufferCls;
+    $('#releasesBuffer').innerHTML = `<div><strong>当前生效版本：</strong>${esc(d.currentVersion)}</div>
+      <div><strong>缓冲闸门：</strong>${pf.safe ? '<span class="status completed">空闲，可上线</span>' : '<span class="status pending">检测到在途任务，自动缓冲等待</span>'}
+      ${(pf.blockers || []).length ? ' · ' + pf.blockers.map((b) => esc(b)).join('；') : ''}</div>
+      <div class="muted">在途任务统计：运行中 ${pf.running ? '是' : '否'} · 排队/未完成 ${pf.queued || 0} 个 · 近期解析活动 ${pf.parseRecentMs ? Math.round(pf.parseRecentMs / 1000) + ' 秒前' : '无'}</div>`;
+    if (d.pending) {
+      const p = d.pending;
+      const items = (arr, label) => (arr || []).length ? `<div style="margin-top:6px"><strong>${label}：</strong><ul style="margin:4px 0 0 18px">${arr.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '';
+      $('#releasesPending').innerHTML = `<div class="panel" style="margin-top:10px;border-color:#c8d6ef;background:#f4f8ff">
+        <h4 style="margin:0 0 6px">待上线版本：${esc(p.version)} ${esc(p.title || '')} <span class="tag">${esc(p.source === 'workbuddy' ? 'WorkBuddy 暂存' : '手动暂存')}</span></h4>
+        <div class="muted">暂存时间：${fmtDate(p.stagedAt)} · 暂存人：${esc(p.stagedBy || '—')}${d.pendingActivation ? ' · <strong>已启用缓冲，等待在途任务清空后自动上线</strong>' : ''}</div>
+        ${items(p.changes, '主要调整')}${items(p.fixes, '问题解决')}
+        ${p.note ? `<div class="muted" style="margin-top:6px">备注：${esc(p.note)}</div>` : ''}
+        <div class="btn-row" style="margin-top:12px">
+          <button id="releasesActivateBtn" class="primary">手动上线</button>
+          <button id="releasesRestartBtn" class="ghost" ${pf.safe ? '' : 'disabled'}>重启生效</button>
+          <button id="releasesCancelBtn" class="ghost">取消暂存</button>
+        </div>
+      </div>`;
+      $('#releasesActivateBtn').addEventListener('click', () => {
+        openModal('确认上线', `<div>即将上线 <strong>${esc(p.version)} ${esc(p.title || '')}</strong>。</div>
+          <div class="muted" style="margin-top:6px">${pf.safe ? '当前无在途任务，将立即切换版本并安全重启服务。' : '当前存在在途任务，将启用缓冲：新版本暂存，待在途任务全部完成后自动上线，不影响当前任务。'}</div>`, [
+          { label: '取消', onClick: closeModal },
+          { label: '确认上线', primary: true, onClick: async () => {
+            try {
+              const r = await api('/api/admin/releases/activate', { method: 'POST', body: {} });
+              closeModal();
+              toast(r.buffered ? '已启用缓冲，等待在途任务清空后自动上线' : '新版本已上线');
+              if (r.activated && r.restartRequired) {
+                showAlert('上线成功', '新版本已切换，点击「重启生效」加载新代码（需无在途任务）。', 'success');
+              }
+              loadReleases();
+            } catch (err) { toast(err.message, true); }
+          } },
+        ], { small: true });
+      });
+      $('#releasesCancelBtn').addEventListener('click', async () => {
+        try { await api('/api/admin/releases/cancel', { method: 'POST', body: {} }); toast('已取消暂存'); loadReleases(); }
+        catch (err) { toast(err.message, true); }
+      });
+      $('#releasesRestartBtn').addEventListener('click', () => {
+        openModal('确认重启生效', '<div>安全重启服务以加载新版本代码。在途任务由启动恢复机制接管，不会丢失。</div>', [
+          { label: '取消', onClick: closeModal },
+          { label: '确认重启', primary: true, onClick: async () => {
+            try { const r = await api('/api/admin/releases/restart', { method: 'POST', body: {} }); toast(r.message || '正在重启'); closeModal(); }
+            catch (err) { toast(err.message, true); }
+          } },
+        ], { small: true });
+      });
+    } else {
+      $('#releasesPending').innerHTML = '<div class="muted" style="margin-top:10px">当前无待上线版本。WorkBuddy 系统更新或点击「登记待上线版本」可暂存新版本。</div>';
+    }
+    $('#releasesHistory').innerHTML = (d.history || []).map((h) => {
+      const li = (arr, label) => (arr || []).length ? `<div style="margin-top:4px"><strong>${label}：</strong>${arr.map((x) => esc(x)).join('；')}</div>` : '';
+      return `<div class="panel" style="margin-bottom:8px;padding:10px 12px">
+        <div><strong>${esc(h.version)}</strong> ${esc(h.title || '')} <span class="tag">${esc(h.source === 'workbuddy' ? 'WorkBuddy' : '手动上线')}</span> <span class="muted">· ${fmtDate(h.activatedAt)} · ${esc(h.activatedBy || '')}</span></div>
+        ${li(h.changes, '主要调整')}${li(h.fixes, '问题解决')}
+      </div>`;
+    }).join('') || '<p class="muted">暂无版本记录</p>';
+  } catch (err) { toast(err.message, true); }
+}
+
+function stageReleaseDialog() {
+  const body = `<form id="stageReleaseForm">
+    <div class="muted">登记一个待上线版本，仅暂存说明，不影响正在进行、已上传、已进入队列的任务。</div>
+    <label>版本号<input id="sr_version" placeholder="如 V3.8" required></label>
+    <label>版本标题<input id="sr_title" placeholder="如 解析性能优化"></label>
+    <label>主要调整（每行一条）<textarea id="sr_changes" rows="4" placeholder="每行填写一项主要调整"></textarea></label>
+    <label>问题解决（每行一条）<textarea id="sr_fixes" rows="3" placeholder="每行填写一项已解决的问题"></textarea></label>
+    <label>备注<textarea id="sr_note" rows="2"></textarea></label>
+  </form>`;
+  openModal('登记待上线版本', body, [
+    { label: '取消', onClick: closeModal },
+    { label: '暂存版本', primary: true, onClick: async (modal) => {
+      const split = (id) => (modal.querySelector(`#${id}`).value || '').split('\n').map((s) => s.trim()).filter(Boolean);
+      const version = modal.querySelector('#sr_version').value.trim();
+      if (!version) { toast('请填写版本号', true); return; }
+      try {
+        await api('/api/admin/releases/stage', { method: 'POST', body: {
+          version, title: modal.querySelector('#sr_title').value.trim(),
+          changes: split('sr_changes'), fixes: split('sr_fixes'), note: modal.querySelector('#sr_note').value.trim(),
+          source: 'manual',
+        } });
+        closeModal(); toast('待上线版本已暂存'); loadReleases();
+      } catch (err) { toast(err.message, true); }
+    } },
+  ]);
 }
 
 // ---- 工具/模型更新（超管） ----
@@ -2390,13 +2486,20 @@ function bindEvents() {
   });
   $('#parseBtn').addEventListener('click', async () => {
     if (!state.selectedFiles.length) { toast('请先选择文件', true); return; }
-    $('#parseStatus').textContent = '正在解析，请稍候（本地模型参与，可能需要十几秒）…';
+    $('#parseStatus').textContent = '正在进行文件形式快速审查…';
+    // 弹出进行中提示框（不可关闭），替代右侧一行小字
+    openModal('正在解析文件', `<div class="parse-progress-box">
+      <div class="spinner"></div>
+      <div><strong>正在进行文件形式快速审查…</strong></div>
+      <div class="muted">仅核查文件名、文件形式与任务类别匹配，不进行实质内容审核，通常数秒完成。</div>
+    </div>`, [], { small: true, closable: false });
     try {
       const data = await api('/api/parse', {
         method: 'POST',
-        body: { files: state.selectedFiles },
-        timeoutMs: 120000,
+        body: { files: state.selectedFiles, category: state.activeCategory },
+        timeoutMs: 60000,
       });
+      closeModal(); // 关闭进行中提示框，再进入后续确认流程
       Object.entries(data.fields || {}).forEach(([key, value]) => {
         const input = document.querySelector(`[data-field="${key}"]`);
         if (input) { input.value = value || ''; input.dataset.original = input.value; }
@@ -2407,6 +2510,7 @@ function bindEvents() {
       if (parseSub && data.fields?.subDomain) parseSub.value = data.fields.subDomain;
       const caseInput = document.querySelector('[data-field="caseNo"]');
       const detected = data.detected || {};
+      const formAudit = data.formAudit || {};
       const subField = document.querySelector('[data-wf="subDomain"]');
       const isTranslation = state.activeCategory === '翻译审核';
       // 解析后校验源/目标语种选框与对应文件组语种是否一致
@@ -2416,17 +2520,26 @@ function bindEvents() {
         ? `<label style="display:block;margin-top:10px">子领域（语义解读自动选择，可更改）<select id="confirmSubDomain">${subOpts.map((o) => `<option value="${esc(o)}"${o === detected.subDomain ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>` +
           `<div class="muted">判定依据：${esc(detected.subDomainSource || '语义解读')}${detected.glossaryScore ? `（词库命中 ${detected.glossaryScore} 条）` : ''}</div>`
         : '';
+      const dur = formAudit.durationMs != null ? `，耗时 ${(formAudit.durationMs / 1000).toFixed(1)} 秒` : '';
       const subNote = isTranslation && detected.subDomain ? `；语义子领域：${esc(detected.subDomain)}` : '';
-      $('#parseStatus').textContent = `解析完成：读取文本 ${data.textLength} 字符；图片/PDF OCR 已启用；本地模型${data.usedModel ? '已参与' : '未返回结构化结果'}${subNote}。请核查并修改。`;
+      $('#parseStatus').textContent = `形式审查完成：${data.fileCount || 0} 个文件${dur}；不进行实质内容审核${subNote}。请核查并修改。`;
+      // 文件形式审查结论：扩展名、形式、语种、问题
+      const formLines = (formAudit.files || []).map((f) =>
+        `<div class="form-audit-row"><span>${esc(f.name)}</span><span class="muted">${esc(f.form)}${f.ext ? ' · ' + esc(f.ext) : ''} · ${fmtSize(f.size)} · ${esc(f.lang || '未知')}${f.needsOcr ? ' · 需OCR' : ''}</span>${!f.extOk ? ' <span class="status overdue">格式不支持</span>' : ''}</div>`).join('');
+      const formIssues = (formAudit.issues || []).length
+        ? `<div class="notice" style="margin-top:8px">${formAudit.issues.map((x) => esc(x)).join('；')}</div>` : '';
+      const matchLine = formAudit.match && !formAudit.match.matched
+        ? `<div class="muted" style="margin-top:6px">形式初判：${(formAudit.match.reasons || []).map((x) => esc(x)).join(' ')}</div>` : '';
+      const formBlock = `<div class="form-audit"><div class="muted" style="margin-bottom:6px">文件形式快速审查（${esc(formAudit.hint || '')}）</div>${formLines}${formIssues}${matchLine}</div>`;
       // 提取到本所案号、代理人或翻译子领域时，正式开始前弹框确认
-      if (detected.caseNo || detected.agent || subLine) {
-        const lines = [];
+      if (detected.caseNo || detected.agent || subLine || formIssues) {
+        const lines = [formBlock];
         if (detected.caseNo) lines.push(`<div><strong>本所案号：</strong>${esc(detected.caseNo)} <span class="muted">（来自${esc(detected.caseNoSource || '文件名/正文')}）</span></div>`);
         if (detected.targetDocNo) lines.push(`<div><strong>目标语种文档编号：</strong>${esc(detected.targetDocNo)} <span class="muted">（已归入母案号 ${esc(detected.caseNo)}；目标地区 ${esc(detected.region || '')}）</span></div>`);
         if (detected.agent) lines.push(`<div><strong>代理人：</strong>${esc(detected.agent)} <span class="muted">（来自${esc(detected.agentSource || '文件名/正文')}）</span></div>`);
         if (subLine) lines.push(subLine);
         lines.push('<div class="muted">已自动填入解析信息，请核对无误后确认；如需修改可在确认框或右侧输入框中调整。</div>');
-        openModal('提取信息确认', lines.join(''), [
+        openModal('文件形式审查与信息确认', lines.join(''), [
           { label: '返回修改', onClick: () => { caseInput?.focus(); closeModal(); } },
           { label: '确认无误', primary: true, onClick: (modal) => {
             const picked = modal.querySelector('#confirmSubDomain');
@@ -2445,10 +2558,11 @@ function bindEvents() {
         caseInput?.focus();
         return;
       }
-      toast('解析完成');
+      toast('文件形式审查完成');
     } catch (err) {
+      closeModal();
       const timedOut = err.name === 'AbortError' || /abort/i.test(err.message || '');
-      const reason = timedOut ? '解析超时（120 秒）' : `解析失败：${err.message}`;
+      const reason = timedOut ? '解析超时（60 秒）' : `解析失败：${err.message}`;
       $('#parseStatus').textContent = reason;
       showAlert('未解析成功', `${reason}。请至少手动输入我方案号（案号/申请号）后再创建任务。`, 'error');
       document.querySelector('[data-field="caseNo"]')?.focus();
@@ -2561,6 +2675,8 @@ function bindEvents() {
   $('#clExportMdBtn').addEventListener('click', () => window.open(clExportUrl('md'), '_blank'));
 
   // 工具更新
+  $('#releasesRefreshBtn').addEventListener('click', loadReleases);
+  $('#releasesStageBtn').addEventListener('click', stageReleaseDialog);
   $('#updatesCheckBtn').addEventListener('click', async () => {
     const btn = $('#updatesCheckBtn');
     btn.disabled = true; btn.textContent = '检查中…（可能需 10-30 秒）';

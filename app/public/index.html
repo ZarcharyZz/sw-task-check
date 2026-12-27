@@ -257,6 +257,7 @@
             <button data-tab="users">用户与资格</button>
             <button data-tab="glossary">技术翻译词库</button>
             <button data-tab="updates">工具更新<span id="updatesBadge" class="badge badge-alert" hidden></span></button>
+            <button data-tab="releases">版本与发版</button>
             <button data-tab="settings">系统配置</button>
             <button data-tab="backup">备份与日志</button>
           </div>
@@ -295,6 +296,18 @@
             </div>
             <div id="updatesAlertBox" class="model-summary" hidden></div>
             <div id="updatesList"></div>
+          </div>
+          <div id="admin-releases" class="admin-tab panel" hidden>
+            <h3>版本与发版缓冲</h3>
+            <p class="muted">新版本先暂存（不影响正在进行、已上传、已进入队列的任务）；缓冲闸门检测到在途任务时自动等待，全部完成后再上线。可由 WorkBuddy 执行系统更新，或由超级管理员朱正强手动上线。各版本主要调整与问题解决见下方清单。</p>
+            <div class="btn-row">
+              <button id="releasesRefreshBtn" class="ghost">刷新</button>
+              <button id="releasesStageBtn" class="ghost">登记待上线版本</button>
+            </div>
+            <div id="releasesBuffer" class="notice"></div>
+            <div id="releasesPending"></div>
+            <h4 style="margin:16px 0 8px">版本历史（主要调整与问题解决）</h4>
+            <div id="releasesHistory"></div>
           </div>
           <div id="admin-settings" class="admin-tab panel" hidden>
             <h3>系统配置</h3>

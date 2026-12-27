@@ -274,15 +274,40 @@ def extract_docx(path: Path) -> str:
     return '\n'.join(parts + ocr_parts)
 
 
-def extract(path: Path) -> str:
+def extract(path: Path, fast: bool = False) -> str:
+    """fast=True：仅做文件名/形式快速审查所需的轻量文本层读取，不做任何 OCR 与大模型推理。"""
     suffix = path.suffix.lower()
+    limit = 6000
     if suffix in {'.txt', '.md', '.csv', '.json', '.xml', '.html', '.htm'}:
-        return path.read_text(encoding='utf-8', errors='ignore')
+        return path.read_text(encoding='utf-8', errors='ignore')[:limit]
     if suffix in {'.png', '.jpg', '.jpeg', '.bmp', '.tif', '.tiff', '.webp'}:
-        return ocr_image_file(path)
+        return '' if fast else ocr_image_file(path)
     if suffix == '.pdf':
+        if fast:
+            # 仅读取文本层，不触发视觉 OCR；限制页数与字符，保证秒级
+            try:
+                from pypdf import PdfReader
+                reader = PdfReader(str(path))
+                parts = [(page.extract_text() or '') for page in reader.pages[:5]]
+                return '\n'.join(parts)[:limit]
+            except Exception as exc:
+                print(f'Fast PDF read failed: {exc}', file=sys.stderr)
+                return ''
         return extract_pdf(path)
     if suffix == '.docx':
+        if fast:
+            # 仅抽取段落/表格文本，跳过嵌入图片 OCR
+            try:
+                import zipfile
+                from lxml import etree
+                with zipfile.ZipFile(path) as archive:
+                    if 'word/document.xml' not in archive.namelist():
+                        return ''
+                    root = etree.fromstring(archive.read('word/document.xml'))
+                    return ''.join(root.itertext())[:limit]
+            except Exception as exc:
+                print(f'Fast DOCX read failed: {exc}', file=sys.stderr)
+                return ''
         return extract_docx(path)
     if suffix == '.doc':
         import extract_doc
@@ -294,8 +319,9 @@ if __name__ == '__main__':
     if len(sys.argv) < 2:
         print('')
         raise SystemExit(0)
+    fast = '--fast' in sys.argv[2:]
     try:
-        print(extract(Path(sys.argv[1])))
+        print(extract(Path(sys.argv[1]), fast=fast))
     except Exception as exc:
         print(f'Extraction failed: {exc}', file=sys.stderr)
         print('')
