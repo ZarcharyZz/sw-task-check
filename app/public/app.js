@@ -74,6 +74,9 @@ async function api(url, options = {}) {
       throw err;
     }
     return data;
+  } catch (err) {
+    if (err && err.name === 'AbortError') throw new Error('处理超时，请稍后重试或检查文件后重新提交');
+    throw err;
   } finally {
     if (timer) clearTimeout(timer);
   }

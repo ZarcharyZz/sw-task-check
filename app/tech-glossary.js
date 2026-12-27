@@ -84,6 +84,51 @@ function detectTechDomain(text) {
   };
 }
 
+// 面向专利/技术文件的子领域判定：标题、摘要、文件名加权，正文降权，
+// 抑制 legal 法律/专利通用词在普通技术专利中的误判（法域差异另由文书特征体现）。
+function detectDocumentSubDomain({ fileNames = [], title = '', summary = '', headText = '', bodyText = '' } = {}) {
+  const norm = (s) => String(s || '').toLowerCase();
+  const high = norm([...fileNames, title, summary, headText].join('\n'));
+  const body = norm(bodyText);
+  const g = load();
+  const scores = {};
+  const matched = {};
+  const toWordRe = (en) => {
+    const token = String(en || '').split(/[\/;（(]/)[0].trim().toLowerCase();
+    if (token.length < 4) return null;
+    const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    try { return new RegExp(`(?<![a-z0-9])${escaped}(?![a-z0-9])`); } catch (_) { return null; }
+  };
+  for (const e of g.entries || []) {
+    if (!e.zh || !e.en) continue;
+    const dom = e.domain || 'common';
+    if (dom === 'common') continue;
+    const zh = norm(e.zh);
+    const enRe = toWordRe(e.en);
+    const inHigh = (zh.length >= 2 && high.includes(zh)) || (enRe && enRe.test(high));
+    const inBody = (zh.length >= 2 && body.includes(zh)) || (enRe && enRe.test(body));
+    if (!inHigh && !inBody) continue;
+    // 标题/摘要/文件名命中权重 3，仅正文命中权重 1；法律/法域术语在专利文本中普遍存在，降权
+    const w = dom === 'legal' ? 0.25 : 1;
+    const raw = inHigh ? 3 : 1;
+    scores[dom] = (scores[dom] || 0) + (raw + (inHigh && inBody ? 1 : 0)) * w;
+    (matched[dom] = matched[dom] || []).push(`${e.zh} / ${e.en}`);
+  }
+  const ranked = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+  // 若标题/摘要有明确技术域命中，直接以技术域为准，避免正文法律词翻盘
+  const top = ranked[0];
+  if (!top || top[1] <= 0) {
+    return { domain: 'general', label: '通用', score: 0, matchedTerms: [], domainScores: [], coverageSummary: '标题、摘要与文件名未命中明确技术领域' };
+  }
+  const terms = [...new Set(matched[top[0]] || [])];
+  return {
+    domain: top[0], label: domainLabel(top[0]), score: Math.round(top[1] * 10) / 10,
+    matchedTerms: terms.slice(0, 40),
+    domainScores: ranked.slice(0, 6).map(([k, v]) => ({ domain: k, label: domainLabel(k), hits: Math.round(v * 10) / 10 })),
+    coverageSummary: `标题/摘要/文件名加权命中「${domainLabel(top[0])}」${Math.round(top[1] * 10) / 10} 分；次领域：${ranked.slice(1, 3).map(([k, v]) => `${domainLabel(k)}(${Math.round(v * 10) / 10})`).join('、') || '无'}`,
+  };
+}
+
 // 检查给定领域下词库覆盖情况，并收集本次文本中的专业术语用于迭代
 function coverageForDomain(text, domain) {
   const r = detectTechDomain(text);
@@ -190,6 +235,6 @@ function stats() {
 }
 
 module.exports = {
-  load, reload, stats, domainLabel, detectTechDomain, coverageForDomain,
+  load, reload, stats, domainLabel, detectTechDomain, detectDocumentSubDomain, coverageForDomain,
   recordTermsFromText, importEntries, importFromCases, loadPending, savePending,
 };

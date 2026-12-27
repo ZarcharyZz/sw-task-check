@@ -1486,11 +1486,18 @@ async function parseUploadedFiles(files, category) {
   }
   const combined = fastResults.map((r) => r.text).filter(Boolean).join('\n\n').slice(0, 8000);
   const fields = regexFallback(combined);
-  // 子领域：基于文件名 + 轻量文本层的专业词库命中（确定性，不做大模型推理）
-  const glossaryDomain = techGlossary.detectTechDomain(`${fileNames.join(' ')}\n${combined}`);
+  // 子领域：以标题/摘要/文件名加权识别（确定性，不做大模型推理），避免正文法律通用词压过通信/软件等技术词
+  const headText = fastResults.map((r) => String(r.text || '').slice(0, 1200)).filter(Boolean).join('\n');
+  const glossaryDomain = techGlossary.detectDocumentSubDomain({
+    fileNames,
+    title: fields.title || '',
+    summary: fields.summary || '',
+    headText,
+    bodyText: combined,
+  });
   const glossarySubDomain = SUBDOMAIN_ALIAS[glossaryDomain.label] || (SUBDOMAIN_OPTIONS.includes(glossaryDomain.label) ? glossaryDomain.label : '通用');
   const subDomain = glossarySubDomain;
-  const subDomainSource = glossaryDomain.score > 0 ? `语义解读（文本特征+专业词库：${glossaryDomain.label}）` : '默认（通用）';
+  const subDomainSource = glossaryDomain.score > 0 ? `语义解读·标题/摘要/文件名加权（${glossaryDomain.coverageSummary || glossaryDomain.label}）` : '默认（通用）';
   fields.subDomain = subDomain;
   // 确定性规则：本所案号(HA/HP+数字，含目标语种文档编号归入母案号) 与 代理人(系统用户名)
   const caseHit = extractFirmCaseNo(fileNames, combined);
@@ -3214,7 +3221,7 @@ async function handleApi(req, res, pathname, method) {
     if (!files.length) return sendJson(res, 400, { error: '请先选择或拖入文件' });
     const tmpDir = path.join(UPLOADS_DIR, '.parse-tmp', uid('intake'));
     fs.mkdirSync(tmpDir, { recursive: true });
-    const texts = [];
+    const prepared = [];
     const fileNames = [];
     for (const file of files) {
       const name = safeFileName(file.name);
@@ -3223,10 +3230,14 @@ async function handleApi(req, res, pathname, method) {
       if (!match) continue;
       const filePath = path.join(tmpDir, name);
       fs.writeFileSync(filePath, Buffer.from(match[1], 'base64'));
-      const extracted = await extractTextFromFile(filePath);
-      if (extracted.text) texts.push(extracted.text);
+      prepared.push({ filePath, index: prepared.length });
     }
-    const combined = texts.join('\n\n').slice(0, 40000);
+    // 并行快速读取文本层（最多前 8 个文件，单个 10 秒强杀，不做 OCR/大模型），避免 20MB 文件卡满 120 秒触发前端超时
+    const fastResults = await Promise.all(prepared.slice(0, 8).map(async (p) => {
+      const extracted = await extractTextFast(p.filePath);
+      return { index: p.index, text: extracted.text || '' };
+    }));
+    const combined = fastResults.map((r) => r.text).filter(Boolean).join('\n\n').slice(0, 40000);
     fs.rmSync(tmpDir, { recursive: true, force: true });
     const matchResult = workflowRules.checkIntakeMatch({
       category, text: combined, fileNames,
@@ -3275,7 +3286,8 @@ async function handleApi(req, res, pathname, method) {
       fs.writeFileSync(storedPath, Buffer.from(match[1], 'base64'));
       storedFiles.push({ id: uid('f'), name, size: fs.statSync(storedPath).size, storedPath });
       intakeNames.push(file.name || name);
-      const extracted = await extractTextFromFile(storedPath);
+      // 匹配度核查用快速文本层读取（正式审核阶段 1873 行仍会提取全文并启用 OCR）
+      const extracted = await extractTextFast(storedPath);
       if (extracted.text) intakeTexts.push(extracted.text);
     }
     // 启动正式任务前：核查上传资料与当前事项匹配度；若明确不符则终止并要求转正确流程
