@@ -253,3 +253,14 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .cl-import .dropzone { padding: 18px; }
 #view-case-library .bar-chart .bar-row:first-child { margin-top: 0; }
 #view-case-library hr { border: 0; border-top: 1px dashed var(--line); margin: 12px 0; }
+
+/* 模型能力多维对比 */
+.mc-dim-legend { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 10px; font-size: 11px; color: var(--muted); }
+.mc-dim-legend span { padding: 2px 8px; border-radius: 12px; background: #eef2f8; }
+.mc-dim-legend span.key { background: #e2ecff; color: #173269; font-weight: 600; }
+.mc-dim-table { display: grid; gap: 3px; margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--line); }
+.mc-dim-row { display: grid; grid-template-columns: 118px 62px 1fr; gap: 6px; align-items: baseline; font-size: 11px; }
+.mc-dim-row.key .mc-dim-name { color: #173269; font-weight: 600; }
+.mc-dim-name { color: var(--muted); }
+.mc-dim-dots { color: #2c6bd6; letter-spacing: 1px; font-size: 10px; }
+.mc-dim-text { color: #374151; }

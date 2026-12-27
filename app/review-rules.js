@@ -204,5 +204,6 @@ module.exports = {
   glossaryFor,
   buildRulePrompt,
   buildApplicationPrompt,
+  compactExpression,
   chooseModels,
 };

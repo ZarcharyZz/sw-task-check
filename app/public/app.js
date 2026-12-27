@@ -1540,7 +1540,7 @@ async function showModelChoice(body) {
   const filesBytes = body.files.reduce((s, f) => s + (Number(f.size) || 0), 0);
   const filesCount = body.files.length;
   const hasVision = body.files.some((f) => /\.(png|jpe?g|bmp|tiff?|webp|pdf|docx?)$/i.test(f.name || ''));
-  const q = new URLSearchParams({ filesBytes: String(filesBytes), filesCount: String(filesCount), hasVision: hasVision ? '1' : '0' });
+  const q = new URLSearchParams({ filesBytes: String(filesBytes), filesCount: String(filesCount), hasVision: hasVision ? '1' : '0', category: state.activeCategory || body.category || '其他' });
   openModal('选择审核模型', '<div class="model-loading"><span class="ml-spinner"></span><span>正在读取可选模型与预估耗时…</span></div>', [
     { label: '返回修改', onClick: () => createCase() },
   ], { small: false });
@@ -1555,20 +1555,37 @@ async function showModelChoice(body) {
   if (!$('#modalRoot .modal-body')) return;
   const opts = data.options || [];
   const def = data.defaultModel || 'qwen3:14b';
+  const dims = data.dimensions || [];
+  const keyDims = new Set(data.keyDimensions || []);
   let chosen = def;
+  const levelDots = (lv) => '●'.repeat(Math.min(5, Math.max(1, Number(lv) || 1))) + '○'.repeat(5 - Math.min(5, Math.max(1, Number(lv) || 1)));
+  const dimHeader = `<div class="mc-dim-legend">${dims.map((d) => `<span class="${keyDims.has(d.key) ? 'key' : ''}">${esc(d.label)}${keyDims.has(d.key) ? ' ★' : ''}</span>`).join('')}</div>`;
   const rows = opts.map((m) => {
     const unavailable = m.installed === false;
     const tag = m.isDefault ? '<span class="tag">默认推荐</span>' : '';
-    const speedNote = `<span class="muted mo-note">${esc(m.note || '')}</span>`;
     const est = unavailable ? '<span class="status overdue">未安装</span>' : `<strong>约 ${m.estMinutes} 分钟</strong>`;
+    const dimRows = dims.map((d) => {
+      const cell = (m.dims && m.dims[d.key]) || { level: 3, text: '' };
+      return `<div class="mc-dim-row ${keyDims.has(d.key) ? 'key' : ''}">
+        <span class="mc-dim-name">${esc(d.label)}</span>
+        <span class="mc-dim-dots">${levelDots(cell.level)}</span>
+        <span class="mc-dim-text">${esc(cell.text || '')}</span>
+      </div>`;
+    }).join('');
     return `<label class="model-opt ${unavailable ? 'disabled' : ''}" data-model-row="${esc(m.name)}">
       <input type="radio" name="analysisModel" value="${esc(m.name)}" ${m.name === def && !unavailable ? 'checked' : ''} ${unavailable ? 'disabled' : ''}>
-      <span class="mo-main"><span class="mo-name">${esc(m.label || m.name)} ${tag}</span>${speedNote}</span>
+      <span class="mo-main">
+        <span class="mo-name">${esc(m.label || m.name)} ${tag}</span>
+        <span class="muted mo-note">${esc(m.scenario || m.note || '')}</span>
+        <span class="mc-dim-table">${dimRows}</span>
+      </span>
       <span class="mo-est">${est}</span>
     </label>`;
   }).join('');
   const html = `<div class="notice">${esc(data.note || '')}</div>
     <div class="model-choice-summary"><span>当前排队任务：<strong>${Number(data.queueAhead) || 0}</strong> 个</span><span>所选模型仅用于主审，复核模型自动错开</span></div>
+    <div class="muted" style="margin-bottom:6px">★ 为「${esc(data.category || '')}」重点维度；等级 ● 越多能力越强（相对本机 6GB 显存、4096 上下文条件）。图形/公式识别由解析层 OCR 完成，此处表示与该管道的配合度。</div>
+    ${dimHeader}
     <div class="model-opts">${rows}</div>
     <div class="muted" style="margin-top:8px">${esc(data.policy || '')}</div>`;
   const confirmCreate = async () => {

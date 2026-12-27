@@ -26,6 +26,7 @@ const AUDIT_GENESIS = '000000000000000000000000000000000000000000000000000000000
 const PORT = Number(process.env.SW_PORT || 8088);
 const reviewRules = require('./review-rules');
 const workflowRules = require('./workflow-rules');
+const modelProfiles = require('./model-profiles');
 const caseLibraryCore = require('./case-library');
 const techGlossary = require('./tech-glossary');
 const knowledgeBase = require('./knowledge-base');
@@ -1757,7 +1758,9 @@ async function runAutoReview(taskId, options = {}) {
     .join('\n') || '- 无确定性命中';
   // 结构化表达式清单（申请文件）附加到确定性摘要，避免重复长提示
   const detSummary = isApplication && deterministic?.expressionInventory
-    ? detIssuesForPrompt + '\n' + reviewRules.compactExpression(deterministic.expressionInventory)
+    ? detIssuesForPrompt + '\n' + (reviewRules.compactExpression
+      ? reviewRules.compactExpression(deterministic.expressionInventory)
+      : '')
     : detIssuesForPrompt;
 
   // 子领域专业词库命中术语 + 领域词库对照
@@ -3224,6 +3227,7 @@ async function handleApi(req, res, pathname, method) {
     const filesBytes = Math.max(0, Number(qp.get('filesBytes')) || 0);
     const filesCount = Math.max(0, Number(qp.get('filesCount')) || 0);
     const hasVision = qp.get('hasVision') === '1';
+    const category = qp.get('category') || '其他';
     const estimateFor = (name) => {
       const probe = {
         sourceFiles: [{ name: hasVision ? 'doc.pdf' : 'doc.txt', size: filesBytes }, ...Array(Math.max(0, filesCount - 1)).fill({ name: 'doc.txt', size: 0 })],
@@ -3231,26 +3235,18 @@ async function handleApi(req, res, pathname, method) {
       };
       return estimateTaskMinutes(probe);
     };
-    const raw = [
-      { name: 'qwen3:14b', params: '14B', label: 'Qwen3 14B（推荐）', note: '速度与准确率平衡，本机硬件友好', speed: 1 },
-      { name: 'qwen2.5:14b', params: '14B', label: 'Qwen2.5 14B', note: '另一 14B 模型，用于交叉验证', speed: 1 },
-      { name: 'gemma4:12b', params: '12B', label: 'Gemma4 12B', note: '较轻量的中档模型', speed: 1.1 },
-      { name: 'qwen3.5:9b', params: '9B', label: 'Qwen3.5 9B（最快）', note: '速度优先，适合简单任务', speed: 0.6 },
-      { name: 'qwen3.5:27b-q4_K_M', params: '27B', label: 'Qwen3.5 27B（高精度）', note: '参数量最高，6GB 显存下加载慢、可能超时', speed: 4 },
-    ];
+    const cp = modelProfiles.CATEGORY_PROFILES[category] || modelProfiles.CATEGORY_PROFILES['其他'];
     const defaultModel = defaults.primaryAnalysisModel || defaults.localModel || 'qwen3:14b';
-    const options = raw.map((m) => ({
-      ...m,
-      installed: installed.size ? installed.has(m.name) : true,
-      isDefault: m.name === defaultModel,
-      estMinutes: estimateFor(m.name),
-    }));
+    const options = modelProfiles.optionsFor(category, installed, defaultModel, estimateFor);
     return sendJson(res, 200, {
+      category,
+      dimensions: modelProfiles.DIMENSIONS,
+      keyDimensions: cp.keyDimensions,
       options,
       defaultModel,
       queueAhead,
       policy: '严格串行：同一时间仅处理一个事项/任务；所选模型仅用于主审，复核模型自动错开',
-      note: '默认 14B，兼顾速度与准确率；如需更高精度可选 27B（耗时显著增加），有特殊场景请联络管理员。',
+      note: cp.note,
     });
   }
 
