@@ -33,6 +33,7 @@ const taskRecovery = require('./task-recovery');
 const reviewRoster = require('./review-roster');
 const reviewTasks = require('./review-tasks');
 const techGlossary = require('./tech-glossary');
+const languageDetect = require('./language-detect');
 const knowledgeBase = require('./knowledge-base');
 const updateChecker = require('./update-checker');
 const PYTHON_BIN = process.env.PYTHON_BIN || 'python';
@@ -1419,7 +1420,10 @@ async function parseUploadedFiles(files) {
   const texts = [];
   const savedFiles = [];
   const fileNames = [];
+  const fileLanguages = [];
+  let fileIndex = 0;
   for (const file of files) {
+    const idx = fileIndex++;
     const name = safeFileName(file.name);
     fileNames.push(file.name || name);
     const filePath = path.join(tempDir, name);
@@ -1429,6 +1433,8 @@ async function parseUploadedFiles(files) {
     fs.writeFileSync(filePath, Buffer.from(match[1], 'base64'));
     savedFiles.push(filePath);
     const extracted = await extractTextFromFile(filePath);
+    const det = languageDetect.detectLanguage(extracted.text);
+    fileLanguages.push({ index: idx, name: file.name || name, lang: det.lang, script: det.script, confidence: det.confidence, chars: det.chars });
     if (extracted.text) texts.push(extracted.text);
   }
   const combined = texts.join('\n\n').slice(0, 40000);
@@ -1481,6 +1487,7 @@ subDomain 必须依据全文技术内容语义判断所属子领域，且只能�
     agent: agentHit.value, agentSource: agentHit.source,
     subDomain, subDomainSource, semanticSubDomain, glossarySubDomain,
     glossaryDomain: glossaryDomain.domain, glossaryScore: glossaryDomain.score,
+    fileLanguages, language: languageDetect.summarizeLanguages(fileLanguages).lang,
   };
   fs.rmSync(tempDir, { recursive: true, force: true });
   return { fields, detected, textLength: combined.length, usedModel, fileCount: savedFiles.length };

@@ -298,3 +298,8 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .rt-submit-area { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .rt-submit-area h4 { margin: 0 0 8px; font-size: 13px; }
 #auditSummaryCards .card { padding: 10px 14px; }
+
+/* 翻译审核：源/目标语种分框上传 */
+.lang-dropzone { padding: 16px; margin-top: 8px; margin-bottom: 6px; border-color: #a9c2f0; background: #f4f8ff; }
+.lang-dropzone strong { color: #173269; font-size: 13px; }
+#wfFields label + .lang-dropzone { margin-top: 6px; }

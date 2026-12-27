@@ -87,13 +87,15 @@
               <form id="caseForm">
                 <label id="caseCategoryWrap" hidden>审核内容分类<select id="caseCategory"></select></label>
                 <div id="wfFields"></div>
-                <div class="dropzone" id="dropzone">
-                  <strong>点击选择文件，或将文件拖到这里</strong>
-                  <span class="muted">如有多篇文件，请上传全部相关文件；可多次选择追加，不同文件会全部保留</span>
-                  <span class="muted">支持 PDF / DOCX / TXT 等；图片文件需人工补录关键信息</span>
-                  <input id="caseFiles" type="file" multiple hidden>
+                <div id="commonUploadArea">
+                  <div class="dropzone" id="dropzone">
+                    <strong>点击选择文件，或将文件拖到这里</strong>
+                    <span class="muted">如有多篇文件，请上传全部相关文件；可多次选择追加，不同文件会全部保留</span>
+                    <span class="muted">支持 PDF / DOCX / TXT 等；图片文件需人工补录关键信息</span>
+                    <input id="caseFiles" type="file" multiple hidden>
+                  </div>
+                  <div id="caseFileList" class="file-list"></div>
                 </div>
-                <div id="caseFileList" class="file-list"></div>
                 <div class="form-row">
                   <label>客户期限<input id="customerDeadline" type="datetime-local"></label>
                   <label>内部期限<input id="internalDeadline" type="datetime-local"></label>

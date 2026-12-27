@@ -8,6 +8,8 @@ const state = {
   reviews: [],
   activeCategory: '申请文件审核',
   selectedFiles: [],
+  sourceFiles: [],
+  targetFiles: [],
   progressTimer: null,
   casesTimer: null,
   graphSourceFiles: [],
@@ -156,6 +158,122 @@ async function addFiles(fileList) {
   renderSelectedFiles();
   if (added) toast(`已追加 ${added} 个文件；共 ${state.selectedFiles.length} 个`);
   else if (incoming.length) toast('文件已存在，已保留原有文件', true);
+}
+
+// 翻译审核：源/目标语种分别上传，合并到 selectedFiles 供解析与创建
+function splitFilesOf(side) {
+  return side === 'source' ? state.sourceFiles : state.targetFiles;
+}
+function syncSplitSelected() {
+  // 保留源/目标各自顺序并记录归属，供解析后语种校验
+  state.selectedFiles = [...state.sourceFiles.map((f) => ({ ...f, _slot: 'source' })),
+    ...state.targetFiles.map((f) => ({ ...f, _slot: 'target' }))];
+}
+function renderSplitFileLists() {
+  ['source', 'target'].forEach((side) => {
+    const el = $(`#fileList-${side}`);
+    if (!el) return;
+    const list = splitFilesOf(side);
+    el.innerHTML = list.map((f, i) => `<div class="file-item"><span>${esc(f.name)}</span><span>${fmtSize(f.size)}</span><button type="button" class="link" data-split-remove="${side}:${i}">移除</button></div>`).join('');
+  });
+  $$('[data-split-remove]').forEach((btn) => btn.addEventListener('click', () => {
+    const [side, idx] = btn.dataset.splitRemove.split(':');
+    splitFilesOf(side).splice(Number(idx), 1);
+    syncSplitSelected();
+    renderSplitFileLists();
+  }));
+  syncSplitSelected();
+}
+async function addSplitFiles(side, fileList) {
+  const incoming = await readFiles(fileList);
+  const target = splitFilesOf(side);
+  const seen = new Set(target.map((f) => `${f.name}|${f.size}`));
+  let added = 0;
+  for (const file of incoming) {
+    const key = `${file.name}|${file.size}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    target.push(file);
+    added += 1;
+  }
+  renderSplitFileLists();
+  const label = side === 'source' ? '源语种' : '目标语种';
+  if (added) toast(`已追加 ${added} 个${label}文件；该组共 ${target.length} 个`);
+  else if (incoming.length) toast('该组文件已存在，已保留原有文件', true);
+}
+function bindSplitUploads(side) {
+  const drop = $(`#dropzone-${side}`);
+  const input = $(`#files-${side}`);
+  if (!drop || !input) return;
+  drop.addEventListener('click', (e) => { if (e.target.tagName !== 'BUTTON') input.click(); });
+  input.addEventListener('change', async (e) => { await addSplitFiles(side, e.target.files); e.target.value = ''; });
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('dragover'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('dragover'));
+  drop.addEventListener('drop', async (e) => { e.preventDefault(); drop.classList.remove('dragover'); await addSplitFiles(side, e.dataTransfer.files); });
+}
+
+// 解析后语种一致性校验：源/目标选框语种与对应文件组识别语种不一致时，由用户确认处理方式
+function langMismatchDialog(side, chosenLang, detectedLang, fileNames) {
+  return new Promise((resolve) => {
+    const label = side === 'source' ? '源语种' : '目标语种';
+    const selectKey = side === 'source' ? 'sourceLang' : 'targetLang';
+    const body = `<div class="notice">上传的<strong>${label}文件</strong>语种与所选语种不一致，请确认处理方式。</div>
+      <div class="rt-meta" style="margin-top:10px">
+        <div><strong>${label}选框：</strong>${esc(chosenLang)}</div>
+        <div><strong>文件识别语种：</strong>${esc(detectedLang)}</div>
+        <div class="muted">涉及文件：${esc(fileNames.join('、'))}</div>
+      </div>`;
+    openModal('语种不一致确认', body, [
+      { label: '更换语种为「' + detectedLang + '」', primary: true, onClick: () => {
+        const sel = document.querySelector(`[data-wf="${selectKey}"]`);
+        if (sel) { sel.value = detectedLang; sel.dataset.original = detectedLang; }
+        closeModal();
+        resolve('change-lang');
+      } },
+      { label: '重新上传正确语种文件', onClick: () => {
+        splitFilesOf(side).length = 0;
+        renderSplitFileLists();
+        closeModal();
+        $(`#files-${side}`)?.click();
+        resolve('reupload');
+      } },
+      { label: '保持原选择', onClick: () => { closeModal(); resolve('keep'); } },
+    ], { small: true });
+  });
+}
+
+async function checkSplitLanguageMismatch(detected) {
+  if (state.activeCategory !== '翻译审核') return 'continue';
+  const langs = Array.isArray(detected?.fileLanguages) ? detected.fileLanguages : [];
+  if (!langs.length) return 'continue';
+  for (const side of ['source', 'target']) {
+    const files = splitFilesOf(side);
+    if (!files.length) continue;
+    const selectKey = side === 'source' ? 'sourceLang' : 'targetLang';
+    const sel = document.querySelector(`[data-wf="${selectKey}"]`);
+    const chosen = sel ? sel.value : '';
+    // 按文件名匹配该组文件的识别语种，取多数明确语种
+    const nameSet = new Set(files.map((f) => f.name));
+    const group = langs.filter((l) => nameSet.has(l.name));
+    const sum = languageDetectLike(group);
+    if (sum.lang === '未知' || sum.lang === chosen) continue;
+    const action = await langMismatchDialog(side, chosen, sum.lang, files.map((f) => f.name));
+    if (action === 'reupload') {
+      $('#parseStatus').textContent = `已清空${side === 'source' ? '源语种' : '目标语种'}文件组，请重新上传后再次点击「解析文件」。`;
+      return 'abort';
+    }
+  }
+  return 'continue';
+}
+function languageDetectLike(group) {
+  const score = new Map();
+  for (const g of group) {
+    if (!g || !g.lang || g.lang === '未知') continue;
+    const w = g.confidence === 'high' ? 2 : 1;
+    score.set(g.lang, (score.get(g.lang) || 0) + w);
+  }
+  const ranked = [...score.entries()].sort((a, b) => b[1] - a[1]);
+  return { lang: ranked.length ? ranked[0][0] : '未知', confidence: ranked.length ? (ranked[0][1] >= 2 ? 'high' : 'medium') : 'low' };
 }
 
 function fileLinks(caseId, files) {
@@ -365,6 +483,7 @@ const WORKFLOW_VIEWS = {
 
 function setupWorkbench(view) {
   const cfg = WORKFLOW_VIEWS[view] || WORKFLOW_VIEWS.cases;
+  const viewChanged = state.activeWorkbenchView !== view;
   state.activeCategory = cfg.category;
   state.activeWorkbenchView = view;
   $('#caseFormTitle').textContent = `新建${cfg.title}`;
@@ -373,10 +492,39 @@ function setupWorkbench(view) {
   $('#caseCategoryWrap').hidden = true;
   $('#caseCategory').value = cfg.category;
   $('#taskCategoryFilter').value = cfg.category;
-  $('#wfFields').innerHTML = cfg.fields.map((f) => {
+  const isTranslation = cfg.category === '翻译审核';
+  const fieldHtml = (f) => {
     const opts = f.options.map((o) => `<option value="${esc(o)}">${esc((f.labels && f.labels[o]) || o)}</option>`).join('');
     return `<label>${esc(f.label)}${f.required ? ' *' : ''}<select data-wf="${esc(f.key)}" ${f.required ? 'required' : ''}>${opts}</select></label>`;
-  }).join('');
+  };
+  const splitUploadHtml = (side, title) => `<div class="dropzone lang-dropzone" id="dropzone-${side}">
+      <strong>点击或拖拽上传${title}文件</strong>
+      <span class="muted">仅归入${title}文件组；可多选追加，支持 PDF / DOCX / TXT 等</span>
+      <input id="files-${side}" type="file" multiple hidden>
+    </div>
+    <div id="fileList-${side}" class="file-list"></div>`;
+  // 翻译审核：源语种选框下接源语种上传框，目标语种选框下接目标语种上传框
+  if (viewChanged) {
+    state.sourceFiles = [];
+    state.targetFiles = [];
+    state.selectedFiles = [];
+  }
+  if (isTranslation) {
+    $('#wfFields').innerHTML = cfg.fields.map((f) => {
+      let html = fieldHtml(f);
+      if (f.key === 'sourceLang') html += splitUploadHtml('source', '源语种');
+      if (f.key === 'targetLang') html += splitUploadHtml('target', '目标语种');
+      return html;
+    }).join('');
+    $('#commonUploadArea').hidden = true;
+    bindSplitUploads('source');
+    bindSplitUploads('target');
+    renderSplitFileLists();
+  } else {
+    $('#wfFields').innerHTML = cfg.fields.map(fieldHtml).join('');
+    $('#commonUploadArea').hidden = false;
+    renderSelectedFiles();
+  }
   // 解析信息确认面板中的子领域下拉：仅翻译审核显示，与左侧表单联动
   const subCfg = (WORKFLOW_VIEWS.translation.fields || []).find((f) => f.key === 'subDomain');
   const parseSubWrap = $('#parseSubDomainWrap');
@@ -2261,6 +2409,8 @@ function bindEvents() {
       const detected = data.detected || {};
       const subField = document.querySelector('[data-wf="subDomain"]');
       const isTranslation = state.activeCategory === '翻译审核';
+      // 解析后校验源/目标语种选框与对应文件组语种是否一致
+      if (isTranslation && await checkSplitLanguageMismatch(detected) === 'abort') return;
       const subOpts = (WORKFLOW_VIEWS.translation.fields.find((f) => f.key === 'subDomain') || {}).options || [];
       const subLine = isTranslation && detected.subDomain
         ? `<label style="display:block;margin-top:10px">子领域（语义解读自动选择，可更改）<select id="confirmSubDomain">${subOpts.map((o) => `<option value="${esc(o)}"${o === detected.subDomain ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>` +
