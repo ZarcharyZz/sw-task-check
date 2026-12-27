@@ -37,12 +37,14 @@
         <button data-view="response">通知书答复审核</button>
         <button data-view="graph">图形翻译</button>
         <button data-view="cases">其他事项</button>
-        <button data-view="tasks">任务队列</button>
+        <button data-view="tasks">待处理任务队列</button>
+        <button data-view="review-tasks">复核任务</button>
         <button data-view="reviews">复核校验</button>
         <button data-view="history">任务历史</button>
         <button data-view="case-library">案例集</button>
         <button data-view="kb">知识库</button>
         <button data-view="admin">系统管理</button>
+        <button data-view="audit-logs" hidden>操作日志</button>
         <button data-view="settings">个人设置</button>
       </nav>
       <div class="side-foot">
@@ -130,14 +132,46 @@
         <section id="view-tasks" class="view" hidden>
           <div class="panel">
             <div class="panel-head">
-              <h3>任务队列（按期限优先 · 全局严格串行）</h3>
+              <h3>待处理任务队列（当日提交 + 历史未完成 · 全局严格串行）</h3>
               <div class="filters">
                 <select id="taskQueueFilter"><option value="true">待处理</option><option value="false">全部</option></select>
                 <select id="taskCategoryFilter"><option value="">全部类型</option></select>
                 <button id="refreshTasks" class="ghost">刷新</button>
+                <button id="emergencyStopBtn" class="danger-btn" hidden>紧急停止</button>
               </div>
             </div>
+            <div id="queueStatus" class="notice"></div>
             <div id="taskTable" class="table-wrap"></div>
+          </div>
+        </section>
+
+        <section id="view-review-tasks" class="view" hidden>
+          <div class="panel">
+            <div class="panel-head">
+              <h3>复核任务（大模型初稿 → 逐条确认 → 合并提交创建人）</h3>
+              <div class="filters">
+                <select id="reviewTaskFilter"><option value="mine">分配给我的</option><option value="all">我可见的全部</option></select>
+                <button id="refreshReviewTasks" class="ghost">刷新</button>
+              </div>
+            </div>
+            <div id="reviewTaskTable" class="table-wrap"></div>
+          </div>
+        </section>
+
+        <section id="view-audit-logs" class="view" hidden>
+          <div class="panel">
+            <div class="panel-head">
+              <h3>全链路操作日志（防篡改哈希链）</h3>
+              <div class="filters">
+                <select id="auditCategoryFilter"><option value="">全部分类</option></select>
+                <input id="auditQuery" placeholder="搜索动作/用户/路径/模型" style="min-width:200px">
+                <button id="auditRefreshBtn" class="ghost">刷新</button>
+                <button id="auditVerifyBtn2" class="ghost">校验日志完整性</button>
+              </div>
+            </div>
+            <div id="auditSummaryCards" class="cards"></div>
+            <div id="auditChainStatus" class="notice"></div>
+            <div id="auditLogTable" class="table-wrap"></div>
           </div>
         </section>
 

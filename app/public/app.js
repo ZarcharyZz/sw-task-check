@@ -17,10 +17,12 @@ const state = {
   graphCurrent: null,
   clMeta: null,
   clFiles: [],
+  reviewers: [],
+  queue: null,
 };
 
 const $ = (sel) => document.querySelector(sel);
-const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 const ROLES = { user: '普通用户', auditor: '审核员', verifier: '复核校验员', super_admin: '超级管理员' };
 
 function esc(value) {
@@ -313,13 +315,17 @@ function showApp() {
   $('#systemName').textContent = state.settings ? state.settings.systemName : '';
   $('#appVersion').textContent = state.settings && state.settings.appVersion ? `版本 ${state.settings.appVersion}` : '';
   const isAdmin = state.user.role === 'super_admin';
+  const isZhu = String(state.user.username || '').toLowerCase() === 'zhuzhengqiang';
   $('[data-view="admin"]').hidden = !isAdmin;
   $('[data-view="reviews"]').hidden = !['verifier', 'super_admin'].includes(state.user.role);
+  $('[data-view="audit-logs"]').hidden = !isZhu;
+  $('#emergencyStopBtn').hidden = !isZhu;
   setupWorkbench('application');
   loadDashboard();
   loadNotifications();
   loadCases();
   loadTasks();
+  loadReviewers();
   if (state.user.role === 'verifier' || isAdmin) loadReviews();
 }
 
@@ -377,12 +383,14 @@ function switchView(view) {
   const showView = WORKFLOW_VIEWS[view] ? 'cases' : view;
   $$('.view').forEach((el) => { el.hidden = el.id !== `view-${showView}`; });
   $$('#nav button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
-  const titles = { dashboard: '仪表盘', application: '申请文件审核', translation: '翻译审核', response: '通知书答复审核', cases: '其他事项', tasks: '任务队列', reviews: '复核校验', graph: '图形翻译', history: '任务历史', 'case-library': '案例集', kb: '知识库', admin: '系统管理', settings: '个人设置' };
+  const titles = { dashboard: '仪表盘', application: '申请文件审核', translation: '翻译审核', response: '通知书答复审核', cases: '其他事项', tasks: '待处理任务队列', 'review-tasks': '复核任务', reviews: '复核校验', graph: '图形翻译', history: '任务历史', 'case-library': '案例集', kb: '知识库', admin: '系统管理', 'audit-logs': '操作日志', settings: '个人设置' };
   $('#pageTitle').textContent = titles[view] || view;
   if (state.graphTimer && view !== 'graph') { clearInterval(state.graphTimer); state.graphTimer = null; }
   if (view === 'dashboard') loadDashboard();
   if (WORKFLOW_VIEWS[view]) { setupWorkbench(view); loadCases(); startCasesPoll(); }
   if (view === 'tasks') loadTasks();
+  if (view === 'review-tasks') loadReviewTasks();
+  if (view === 'audit-logs') loadAuditLogs();
   if (view === 'reviews') loadReviews();
   if (view === 'graph') { loadGraphJobs(); state.graphTimer = setInterval(loadGraphJobs, 5000); }
   if (view === 'history') loadHistory();
@@ -481,12 +489,20 @@ async function showCaseDetail(caseId) {
 
 async function loadTasks() {
   try {
-    const queue = $('#taskQueueFilter').value;
+    const queueFilter = $('#taskQueueFilter').value;
     const category = $('#taskCategoryFilter').value;
-    const data = await api(`/api/tasks?queue=${encodeURIComponent(queue)}`);
+    const data = await api('/api/queue');
+    state.queue = data;
     state.tasks = data.items;
-    const filtered = category ? data.items.filter((t) => t.category === category) : data.items;
-    $('#taskTable').innerHTML = `<table><thead><tr><th>任务</th><th>分类</th><th>发起人</th><th>审核员</th><th>期限</th><th>剩余</th><th>状态</th><th>进度</th><th>自动</th><th>人工</th><th>结论</th><th>审核报告</th><th>操作</th></tr></thead><tbody>${filtered.map((t) => {
+    const running = data.running;
+    $('#queueStatus').innerHTML = `<div><strong>当前执行：</strong>${running ? `${esc(running.title || running.taskId || '后台作业')}（${esc(running.caseNo || '—')}）` : '空闲'}${data.suspended ? ' <span class="status overdue">紧急停止中 · 队列已暂停，等待朱正强指定后续任务</span>' : ''}</div>
+      <div class="muted">显示全部当日提交及历史未完成任务；置顶/上升/下降/暂停仅影响后续队列，不打断正在执行的任务。${data.canEmergencyStop ? '紧急停止会中断当前执行，需二次确认。' : ''}</div>`;
+    let filtered = queueFilter === 'true' ? data.items.filter((t) => !['completed', 'cancelled', 'archived'].includes(t.status)) : data.items;
+    if (category) filtered = filtered.filter((t) => t.category === category);
+    const canControl = !!data.canControl;
+    const canEmergency = !!data.canEmergencyStop;
+    const order = data.order || [];
+    $('#taskTable').innerHTML = `<table><thead><tr><th>次序</th><th>任务</th><th>分类</th><th>发起人</th><th>审核员</th><th>复核人</th><th>期限</th><th>剩余</th><th>状态</th><th>进度</th><th>自动</th><th>人工</th><th>阶段产物</th><th>队列调整</th><th>操作</th></tr></thead><tbody>${filtered.map((t, idx) => {
       const dl = t.internalDeadline || t.customerDeadline || t.officialDeadline;
       const days = t.daysLeft;
       const canWork = state.user.role === 'super_admin' || (state.user.role === 'auditor' && t.assigneeId === state.user.id);
@@ -495,22 +511,28 @@ async function loadTasks() {
       const pausable = !terminal && ['queued', 'running'].includes(t.autoStatus) && !t.paused;
       const resumable = !!t.paused && !terminal;
       const cancellable = !terminal;
-      const pauseBtn = pausable ? `<button data-task-pause="${t.id}">暂停</button>` : '';
-      const resumeBtn = resumable ? `<button data-task-resume="${t.id}">恢复</button>` : '';
-      const cancelBtn = cancellable ? `<button data-task-cancel="${t.id}" class="danger-btn">终止</button>` : '';
       const isGraph = t.kind === 'graph';
+      const isRunning = running && running.taskId === t.id;
+      const rank = order.indexOf(t.id);
+      const rLabel = rank < 0 ? '—' : String(rank + 1);
+      const stageOutputs = (t.stageOutputs || []).map((o) => `<div>${esc(o.stage || o.label || '')}：${reportLink(t.caseId, o.name, o.name)}</div>`).join('');
+      const legacyOutputs = (t.reviewOutputs || []).map((o) => reportLink(t.caseId, o.name, `${o.label || `第${o.round}次`}报告`)).join('<br>');
       const outputs = isGraph
         ? (t.reviewOutputs || []).map((o) => `<a href="/api/graph-translations/${encodeURIComponent(t.id)}/file?name=${encodeURIComponent('final/' + o.name)}" target="_blank" rel="noopener">${esc(o.name)}</a>`).join('<br>')
-        : (t.reviewOutputs || []).map((o) => reportLink(t.caseId, o.name, `${o.label || `第${o.round}次`}报告`)).join('<br>');
+        : (stageOutputs || legacyOutputs);
+      const queueBtns = canControl && !isGraph && !terminal ? `<button data-q-act="top" data-q-id="${t.id}" title="置顶">⇈置顶</button><button data-q-act="up" data-q-id="${t.id}" title="上升">↑</button><button data-q-act="down" data-q-id="${t.id}" title="下降">↓</button>${resumable ? `<button data-q-act="resume" data-q-id="${t.id}">恢复</button>` : `<button data-q-act="pause" data-q-id="${t.id}">暂停</button>`}` : '';
+      const startBtn = canEmergency && !isGraph && !terminal && (data.suspended || t.emergencyStopped || t.paused)
+        ? `<button data-q-start="${t.id}" class="primary">指定启动</button>` : '';
       const actions = isGraph
         ? `<button data-gt-open="${t.id}">${t.status === 'awaiting_confirmation' ? '预览确认' : '查看'}</button>`
-        : `<button data-task-detail="${t.id}">详情</button><button data-task-review="${t.id}">核查</button>${canWork ? `<button data-task-submit="${t.id}">提交结果</button><button data-task-skip="${t.id}">跳过</button>` : ''}${isOwner ? pauseBtn + resumeBtn + cancelBtn : ''}`;
-      return `<tr><td>${esc(t.title)}${isGraph ? ' <span class="tag">图形翻译</span>' : ''}</td><td>${esc(t.category)}</td><td>${esc(t.ownerName)}</td><td>${esc(t.assigneeName || '未分配')}</td>
+        : `<button data-task-detail="${t.id}">详情</button><button data-task-review="${t.id}">核查</button>${startBtn}${canWork ? `<button data-task-submit="${t.id}">提交结果</button><button data-task-skip="${t.id}">跳过</button>` : ''}${isOwner ? (pausable ? `<button data-task-pause="${t.id}">暂停</button>` : '') + (resumable ? `<button data-task-resume="${t.id}">恢复</button>` : '') + (cancellable ? `<button data-task-cancel="${t.id}" class="danger-btn">终止</button>` : '') : ''}`;
+      return `<tr${isRunning ? ' class="row-running"' : ''}><td>${rLabel}${isRunning ? ' <span class="tag">执行中</span>' : ''}</td><td>${esc(t.title)}${isGraph ? ' <span class="tag">图形翻译</span>' : ''}</td><td>${esc(t.category)}</td><td>${esc(t.ownerName)}</td><td>${esc(t.assigneeName || '未分配')}</td><td>${esc(t.reviewerName || '—')}</td>
       <td>${fmtDate(dl)}</td><td>${days == null ? '—' : `${days}天`}</td>
-      <td><span class="status ${statusClass(t.status, days)}">${esc(isGraph ? (GT_STATUS[t.status] || t.status) : statusLabel(t.status))}</span>${t.paused ? ' <span class="status pending">已暂停</span>' : ''}</td>
+      <td><span class="status ${statusClass(t.status, days)}">${esc(isGraph ? (GT_STATUS[t.status] || t.status) : statusLabel(t.status))}</span>${t.paused ? ' <span class="status pending">已暂停</span>' : ''}${t.emergencyStopped ? ' <span class="status overdue">紧急停止</span>' : ''}</td>
       <td>${progressBar(t.progressPercent)}</td>
-      <td>${esc(isGraph ? '—' : t.autoStatus)}</td><td>${esc(isGraph ? '—' : t.manualStatus)}</td><td>${esc(t.finalResult || '—')}</td>
+      <td>${esc(isGraph ? '—' : t.autoStatus)}</td><td>${esc(isGraph ? '—' : t.manualStatus)}</td>
       <td class="outputs">${outputs || '<span class="muted">待出具</span>'}</td>
+      <td class="actions">${queueBtns || '<span class="muted">—</span>'}</td>
       <td class="actions">${actions}</td></tr>`;
     }).join('')}</tbody></table>` || '<p class="muted">暂无任务</p>';
     bindPreviewLinks($('#taskTable'));
@@ -522,6 +544,327 @@ async function loadTasks() {
     $$('[data-task-pause]').forEach((b) => b.addEventListener('click', () => pauseTask(b.dataset.taskPause)));
     $$('[data-task-resume]').forEach((b) => b.addEventListener('click', () => resumeTask(b.dataset.taskResume)));
     $$('[data-task-cancel]').forEach((b) => b.addEventListener('click', () => cancelTask(b.dataset.taskCancel)));
+    $$('[data-q-act]').forEach((b) => b.addEventListener('click', () => queueAction(b.dataset.qId, b.dataset.qAct)));
+    $$('[data-q-start]').forEach((b) => b.addEventListener('click', () => queueStart(b.dataset.qStart)));
+  } catch (err) { toast(err.message, true); }
+}
+
+async function queueAction(taskId, action) {
+  try {
+    await api('/api/queue/reorder', { method: 'POST', body: { taskId, action } });
+    toast('队列已更新（不影响正在执行的任务）');
+    loadTasks();
+  } catch (err) { toast(err.message, true); }
+}
+
+function queueStart(taskId) {
+  openModal('手工指定后续任务', '<div>确认将所选任务提到队列最前并立即启动？其余任务将按队列顺序继续执行。</div>', [
+    { label: '取消', onClick: closeModal },
+    { label: '确认启动', primary: true, onClick: async () => {
+      try { await api('/api/queue/start', { method: 'POST', body: { taskId } }); toast('已启动指定任务'); closeModal(); loadTasks(); }
+      catch (err) { toast(err.message, true); }
+    } },
+  ], { small: true });
+}
+
+function emergencyStop() {
+  openModal('紧急停止确认', '<div class="alert-box error"><div class="alert-icon"><span>!</span></div><div><p>紧急停止将<strong>立即中断当前正在运行的任务与大模型运算</strong>，并暂停后续队列。</p><p class="muted">之后需由朱正强手工选择或启动某个后续任务，其余任务再按队列执行。此操作会写入不可篡改的审计日志。</p></div></div>', [
+    { label: '取消', onClick: closeModal },
+    { label: '确认紧急停止', primary: true, onClick: async () => {
+      try {
+        const r = await api('/api/queue/emergency-stop', { method: 'POST', body: { confirmed: true } });
+        toast(r.stoppedTaskId ? '已紧急停止当前任务' : '队列已暂停，当前无运行任务');
+        closeModal();
+        loadTasks();
+      } catch (err) { toast(err.message, true); }
+    } },
+  ], { small: true });
+}
+
+// ---- 复核任务：大模型初稿 → 逐条确认与说明 → 合并提交创建人 ----
+const RT_CACHE_PREFIX = 'rt_cache_';
+function rtCacheKey(rtId) { return `${RT_CACHE_PREFIX}${rtId}`; }
+function rtLoadCache(rtId) {
+  try { return JSON.parse(localStorage.getItem(rtCacheKey(rtId)) || '{}') || {}; } catch (_) { return {}; }
+}
+function rtSaveCache(rtId, data) {
+  try { localStorage.setItem(rtCacheKey(rtId), JSON.stringify(Object.assign({}, data, { updatedAt: new Date().toISOString() }))); } catch (_) {}
+}
+let rtDraftTimer = null;
+function rtScheduleDraft(rtId, payload) {
+  rtSaveCache(rtId, payload);
+  clearTimeout(rtDraftTimer);
+  rtDraftTimer = setTimeout(() => {
+    api(`/api/review-tasks/${encodeURIComponent(rtId)}/draft`, {
+      method: 'POST',
+      body: {
+        confirmations: payload.confirmations || {},
+        reviewConclusion: payload.reviewConclusion || '',
+        reviewOpinion: payload.reviewOpinion || '',
+      },
+    }).catch(() => { /* 本地缓存仍在，稍后可重试 */ });
+  }, 800);
+}
+
+async function loadReviewTasks() {
+  try {
+    const filter = $('#reviewTaskFilter').value;
+    const data = await api(`/api/review-tasks?mine=${filter === 'mine' ? 'true' : 'false'}`);
+    const items = data.items || [];
+    $('#reviewTaskTable').innerHTML = `<table><thead><tr><th>任务 / 案号</th><th>分类</th><th>创建人</th><th>复核人</th><th>主审模型</th><th>初稿开始 / 完成</th><th>初稿结论</th><th>问题清单</th><th>确认进度</th><th>复核状态</th><th>操作</th></tr></thead><tbody>${items.map((rt) => {
+      const st = rt.state === 'submitted' ? '<span class="status completed">已提交</span>' : rt.state === 'in_progress' ? '<span class="status assigned">复核中</span>' : '<span class="status queued">待复核</span>';
+      return `<tr><td><strong>${esc(rt.title)}</strong><div class="muted">${esc(rt.caseNo)}</div></td><td>${esc(rt.category)}</td><td>${esc(rt.ownerName || '—')}</td><td>${esc(rt.reviewerName || '—')}</td>
+        <td>${esc(rt.analysisModel || '—')}</td><td>${fmtDate(rt.startedAt)}<br>${fmtDate(rt.completedAt)}</td><td>${esc(rt.draftResult || '—')}</td>
+        <td>形式 ${rt.formCount} / 实质 ${rt.substantiveCount}</td><td>${rt.confirmedCount} / ${rt.issueCount}</td><td>${st}</td>
+        <td><button data-rt-open="${rt.id}" class="primary">${rt.state === 'submitted' ? '查看复核' : '进入复核'}</button></td></tr>`;
+    }).join('')}</tbody></table>` || '<p class="muted">暂无复核任务</p>';
+    $$('[data-rt-open]').forEach((b) => b.addEventListener('click', () => showReviewTaskDetail(b.dataset.rtOpen)));
+  } catch (err) { toast(err.message, true); }
+}
+
+function rtHighlightText(text, keyword) {
+  const safe = esc(text);
+  const kw = String(keyword || '').replace(/\s+/g, '').slice(0, 40);
+  if (!kw) return safe;
+  const idx = safe.indexOf(esc(kw));
+  if (idx < 0) return safe;
+  return safe.slice(0, idx) + `<mark>${esc(kw)}</mark>` + safe.slice(idx + esc(kw).length);
+}
+
+function rtLocate(issue, modal) {
+  const sourceBox = modal.querySelector('#rtSourceBox');
+  const status = modal.querySelector('#rtLocateStatus');
+  if (!sourceBox) return;
+  const evidence = String(issue.evidence || '').replace(/\s+/g, '');
+  const location = String(issue.location || '').trim();
+  const kw = evidence.slice(0, 30) || location;
+  const fileSel = modal.querySelector('#rtSourceFile');
+  const segs = Array.from(sourceBox.querySelectorAll('.rt-segment'));
+  let target = null;
+  const tryFind = (list) => {
+    for (const seg of list) {
+      const plain = (seg.textContent || '').replace(/\s+/g, '');
+      if (evidence.length >= 8 && plain.includes(evidence.slice(0, 24))) return seg;
+      if (kw && plain.includes(kw.slice(0, 20))) return seg;
+    }
+    return null;
+  };
+  target = tryFind(segs);
+  if (!target && fileSel && fileSel.options.length > 1) {
+    for (const opt of Array.from(fileSel.options)) {
+      if (opt.value === fileSel.value) continue;
+      fileSel.value = opt.value;
+      fileSel.dispatchEvent(new Event('change'));
+      const list = Array.from(sourceBox.querySelectorAll('.rt-segment'));
+      target = tryFind(list);
+      if (target) break;
+    }
+  }
+  sourceBox.querySelectorAll('.rt-segment').forEach((s) => s.classList.remove('rt-hit'));
+  if (target) {
+    target.classList.add('rt-hit');
+    target.innerHTML = rtHighlightText(target.dataset.raw || target.textContent, kw);
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (status) status.textContent = `已定位：${location || issue.description.slice(0, 30)}（匹配原文片段）`;
+  } else {
+    if (status) status.textContent = `未能在文本层精确匹配，问题位置：${location || '全文'}；请对照原文件查看（证据：${String(issue.evidence || '').slice(0, 80)}）`;
+  }
+}
+
+function rtOpenNoteModal(rtId, issue, payload, modal) {
+  const cacheKey = `rt_note_cache_${rtId}_${issue.id}`;
+  let initial = payload.confirmations[issue.id]?.note || '';
+  try { initial = localStorage.getItem(cacheKey) || initial; } catch (_) {}
+  openModal(`问题说明 · 第 ${issue.index} 条`, `<div class="muted">${esc(issue.description)}</div>
+    <div class="notice">输入过程实时缓存到本机与服务端草稿，未点保存或页面出错也不会丢失。</div>
+    <label>复核说明<textarea id="rtNoteInput" rows="6" placeholder="填写该问题是否成立的依据、修改建议或定位说明…">${esc(initial)}</textarea></label>
+    <div id="rtNoteCacheState" class="muted">缓存中…</div>`, [
+    { label: '取消（保留缓存）', onClick: () => { rtSaveCache(rtId, payload); showReviewTaskDetail(rtId); } },
+    { label: '保存说明', primary: true, onClick: () => {
+      const val = $('#rtNoteInput')?.value || '';
+      try { localStorage.setItem(cacheKey, val); } catch (_) {}
+      payload.confirmations[issue.id] = Object.assign({}, payload.confirmations[issue.id] || {}, { note: val, updatedAt: new Date().toISOString() });
+      rtSaveCache(rtId, payload);
+      showReviewTaskDetail(rtId);
+    } },
+  ], { small: true });
+  const input = $('#rtNoteInput');
+  const state = $('#rtNoteCacheState');
+  if (input) input.addEventListener('input', () => {
+    try { localStorage.setItem(cacheKey, input.value); } catch (_) {}
+    const c = payload.confirmations[issue.id] || {};
+    payload.confirmations[issue.id] = Object.assign({}, c, { note: input.value, updatedAt: new Date().toISOString() });
+    rtSaveCache(rtId, payload);
+    if (state) state.textContent = `已缓存（${new Date().toLocaleTimeString('zh-CN', { hour12: false })}）`;
+  });
+}
+
+async function showReviewTaskDetail(rtId) {
+  try {
+    const d = await api(`/api/review-tasks/${encodeURIComponent(rtId)}`);
+    const rt = d.reviewTask;
+    const cache = rtLoadCache(rtId);
+    const payload = {
+      confirmations: Object.assign({}, rt.confirmations || {}, cache.confirmations || {}),
+      reviewConclusion: cache.reviewConclusion !== undefined ? cache.reviewConclusion : (rt.reviewConclusion || ''),
+      reviewOpinion: cache.reviewOpinion !== undefined ? cache.reviewOpinion : (rt.reviewOpinion || ''),
+    };
+    const submitted = rt.state === 'submitted';
+    const req = rt.requirement || {};
+    const draftOp = rt.draftOpinion || {};
+    const groups = [
+      { key: '形式问题', items: (rt.issues || []).filter((i) => i.type === '形式问题') },
+      { key: '实质问题', items: (rt.issues || []).filter((i) => i.type === '实质问题') },
+    ];
+    const renderGroup = (g) => `<h4>${g.key}（${g.items.length} 项）</h4>${g.items.map((i) => {
+      const c = payload.confirmations[i.id] || {};
+      const notePreview = c.note ? `<div class="rt-note-preview">说明：${esc(c.note.slice(0, 80))}${c.note.length > 80 ? '…' : ''}</div>` : '';
+      return `<div class="rt-issue" data-issue-id="${esc(i.id)}">
+        <div class="rt-issue-head"><strong>[${i.index}] ${esc(i.description)}</strong> <span class="tag">${esc(i.severity || '—')}</span></div>
+        <div class="muted">分类：${esc(i.category || '—')} · 定位：${esc(i.location || '全文')} · 来源：${esc(i.source || '—')} / ${esc(i.confirmation || '—')}</div>
+        ${i.evidence ? `<div class="rt-evidence">原文证据：${esc(String(i.evidence).slice(0, 200))}</div>` : ''}
+        <div class="rt-issue-controls">
+          <span class="muted">该问题是否存在：</span>
+          <label><input type="radio" name="cf_${esc(i.id)}" value="yes" data-rt-cf="${esc(i.id)}" ${c.confirmed === true ? 'checked' : ''} ${submitted ? 'disabled' : ''}> 存在</label>
+          <label><input type="radio" name="cf_${esc(i.id)}" value="no" data-rt-cf="${esc(i.id)}" ${c.confirmed === false ? 'checked' : ''} ${submitted ? 'disabled' : ''}> 不存在</label>
+          <button data-rt-locate="${esc(i.id)}">定位原文</button>
+          <button data-rt-note="${esc(i.id)}">说明${c.note ? ' ✓' : ''}</button>
+        </div>${notePreview}
+      </div>`;
+    }).join('') || '<div class="muted">无</div>'}`;
+    const body = `<div class="rt-meta">
+      <div><strong>案号：</strong>${esc(rt.caseNo)}　<strong>分类：</strong>${esc(rt.category)}　<strong>创建人：</strong>${esc(rt.ownerName || '—')}　<strong>复核人：</strong>${esc(rt.reviewerName || '—')}</div>
+      <div><strong>初稿开始：</strong>${fmtDate(rt.startedAt)}　<strong>初稿完成：</strong>${fmtDate(rt.completedAt)}　<strong>主审模型：</strong>${esc(rt.analysisModel || '—')}　<strong>交叉模型：</strong>${esc(rt.crossCheckModel || '—')}</div>
+      <div><strong>初步产出：</strong>${rt.draftReport ? reportLink(rt.caseId, rt.draftReport.name, rt.draftReport.name) : '—'}　<strong>初稿结论：</strong>${esc(rt.draftResult || '—')}</div>
+      <div><strong>原文件：</strong>${fileLinks(rt.caseId, rt.sourceFiles)}</div>
+      <div><strong>处理要求 / 说明：</strong>${esc(req.remark || '按所选审核流程与适用法规核查形式与实质问题')}</div>
+      <div class="muted">形式必审：${esc((req.formChecklist || []).join('、'))}</div>
+      <div class="muted">实质审查：${esc((req.substantiveChecklist || []).join('、'))}</div>
+      <div class="muted">依据：${esc((req.workflowBasis || []).join('；'))}</div>
+      <div class="muted">初稿摘要：${esc(draftOp.localSummary || '')} ${esc(draftOp.crossSummary || '')}</div>
+      ${rt.reviewReport ? `<div><strong>阶段二 · 复核意见书：</strong>${reportLink(rt.caseId, rt.reviewReport.name, rt.reviewReport.name)}</div>` : ''}
+    </div>
+    <div class="rt-layout">
+      <div class="rt-issues">${groups.map(renderGroup).join('')}</div>
+      <div class="rt-source">
+        <div class="rt-source-head"><strong>原文件定位预览</strong><select id="rtSourceFile"></select></div>
+        <div id="rtLocateStatus" class="muted">点击问题「定位原文」可高亮并跳转到原文相应位置</div>
+        <div id="rtSourceBox" class="rt-source-box"><span class="muted">正在加载原文件文本…</span></div>
+      </div>
+    </div>
+    <div class="rt-submit-area">
+      <h4>复核结论与总说明</h4>
+      <div class="form-row">
+        <label>复核结论<select id="rtConclusion" ${submitted ? 'disabled' : ''}>
+          ${['同意初稿', '需修改后递交', '部分问题不成立', '退回重新审核'].map((v) => `<option value="${v}"${payload.reviewConclusion === v ? ' selected' : ''}>${v}</option>`).join('')}
+        </select></label>
+        <label>复核总说明（自动缓存）<textarea id="rtOpinion" rows="3" ${submitted ? 'disabled' : ''}>${esc(payload.reviewOpinion || '')}</textarea></label>
+      </div>
+      <div class="muted">提交后，初稿审核意见与复核意见将一并发送给任务创建人，并在创建人页面分阶段展示产物。</div>
+    </div>`;
+    const buttons = submitted
+      ? [{ label: '关闭', primary: true, onClick: closeModal }]
+      : [{ label: '暂存草稿', onClick: () => { rtSaveCache(rtId, payload); rtScheduleDraft(rtId, payload); toast('草稿已保存'); } },
+         { label: '提交复核', primary: true, onClick: () => rtSubmit(rtId, payload) }];
+    const modal = openModal(submitted ? '复核任务（已提交）' : '复核任务 · 问题清单确认', body, buttons, { small: false });
+    bindPreviewLinks(modal);
+    const issuesById = new Map((rt.issues || []).map((i) => [i.id, i]));
+    $$('[data-rt-cf]', modal).forEach((el) => el.addEventListener('change', () => {
+      const id = el.dataset.rtCf;
+      payload.confirmations[id] = Object.assign({}, payload.confirmations[id] || {}, { confirmed: el.value === 'yes', updatedAt: new Date().toISOString() });
+      rtScheduleDraft(rtId, payload);
+    }));
+    $$('[data-rt-locate]', modal).forEach((b) => b.addEventListener('click', () => rtLocate(issuesById.get(b.dataset.rtLocate), modal)));
+    $$('[data-rt-note]', modal).forEach((b) => b.addEventListener('click', () => {
+      const issue = issuesById.get(b.dataset.rtNote);
+      payload.reviewConclusion = modal.querySelector('#rtConclusion')?.value || '';
+      payload.reviewOpinion = modal.querySelector('#rtOpinion')?.value || '';
+      rtOpenNoteModal(rtId, issue, payload, modal);
+    }));
+    const opinion = modal.querySelector('#rtOpinion');
+    if (opinion) opinion.addEventListener('input', () => { payload.reviewOpinion = opinion.value; rtScheduleDraft(rtId, payload); });
+    const conclusion = modal.querySelector('#rtConclusion');
+    if (conclusion) conclusion.addEventListener('change', () => { payload.reviewConclusion = conclusion.value; rtScheduleDraft(rtId, payload); });
+    // 载入原文件文本供定位高亮
+    try {
+      const src = await api(`/api/tasks/${encodeURIComponent(rt.taskId)}/source-text`);
+      const sel = modal.querySelector('#rtSourceFile');
+      (src.files || []).forEach((f, idx) => {
+        const opt = document.createElement('option');
+        opt.value = f.id;
+        opt.textContent = f.name;
+        sel.appendChild(opt);
+      });
+      const renderSource = () => {
+        const f = (src.files || []).find((x) => x.id === sel.value) || (src.files || [])[0];
+        const box = modal.querySelector('#rtSourceBox');
+        if (!f) { box.innerHTML = '<span class="muted">无原文件文本</span>'; return; }
+        box.innerHTML = (f.segments || []).map((s) => `<div class="rt-segment" data-index="${s.index}" data-raw="${esc(s.text)}">${esc(s.text)}</div>`).join('') || '<span class="muted">该文件无可提取文本（可能为扫描图片），请对照原文件人工定位</span>';
+      };
+      sel.addEventListener('change', renderSource);
+      renderSource();
+    } catch (err) {
+      modal.querySelector('#rtSourceBox').innerHTML = `<span class="muted">原文件文本加载失败：${esc(err.message)}</span>`;
+    }
+  } catch (err) { toast(err.message, true); }
+}
+
+async function rtSubmit(rtId, payload) {
+  payload.reviewConclusion = $('#rtConclusion')?.value || '';
+  payload.reviewOpinion = $('#rtOpinion')?.value || '';
+  const unconfirmed = Object.values(payload.confirmations || {}).filter((c) => c.confirmed === true || c.confirmed === false).length;
+  try {
+    await api(`/api/review-tasks/${encodeURIComponent(rtId)}/submit`, {
+      method: 'POST',
+      body: { confirmations: payload.confirmations, reviewConclusion: payload.reviewConclusion, reviewOpinion: payload.reviewOpinion },
+    });
+    rtSaveCache(rtId, payload);
+    toast('复核已提交，初稿意见与复核意见已发送给创建人');
+    closeModal();
+    loadReviewTasks();
+    loadTasks();
+  } catch (err) {
+    if (/未确认/.test(err.message)) {
+      openModal('仍有未确认问题', `<div>${esc(err.message)}</div><div class="muted">可继续逐条确认，或选择强制提交（未确认项按“未表态”计入复核意见）。</div>`, [
+        { label: '返回继续确认', onClick: () => showReviewTaskDetail(rtId) },
+        { label: '强制提交', primary: true, onClick: async () => {
+          try {
+            await api(`/api/review-tasks/${encodeURIComponent(rtId)}/submit`, {
+              method: 'POST',
+              body: { confirmations: payload.confirmations, reviewConclusion: payload.reviewConclusion, reviewOpinion: payload.reviewOpinion, force: true },
+            });
+            rtSaveCache(rtId, payload);
+            toast('复核已提交');
+            closeModal();
+            loadReviewTasks();
+            loadTasks();
+          } catch (e) { toast(e.message, true); }
+        } },
+      ], { small: true });
+    } else toast(err.message, true);
+  }
+}
+
+// ---- 朱正强：全链路不可篡改日志汇总与分类 ----
+async function loadAuditLogs() {
+  try {
+    const category = $('#auditCategoryFilter').value;
+    const q = $('#auditQuery').value.trim();
+    const data = await api(`/api/admin/audit-summary?category=${encodeURIComponent(category)}&q=${encodeURIComponent(q)}&limit=200`);
+    const bc = data.byCategory || {};
+    $('#auditSummaryCards').innerHTML = Object.entries(bc).map(([k, v]) => `<div class="card"><div class="card-label">${esc(k)}</div><div class="card-value">${v}</div></div>`).join('');
+    const sel = $('#auditCategoryFilter');
+    if (sel.options.length <= 1) {
+      Object.keys(bc).forEach((k) => { const o = document.createElement('option'); o.value = k; o.textContent = k; sel.appendChild(o); });
+    }
+    const chain = data.chain || {};
+    $('#auditChainStatus').innerHTML = `<strong>哈希链校验：</strong>${chain.ok
+      ? `<span class="status completed">完整不可篡改</span> 共 ${chain.count} 条记录，${chain.anchors || 0} 个锚点，末序号 ${chain.lastSeq}`
+      : `<span class="status overdue">异常：${esc(chain.reason || '校验失败')}</span>`}　<span class="muted">记录范围含网络访问、登录、任务建立、队列操作、任务执行、大模型运算、复核提交</span>`;
+    $('#auditLogTable').innerHTML = `<table><thead><tr><th>序号</th><th>时间</th><th>分类</th><th>类型</th><th>动作</th><th>操作人</th><th>路径 / 模型</th><th>详情</th><th>哈希（尾部）</th></tr></thead><tbody>${(data.items || []).map((r) => {
+      const detail = r.detail ? Object.entries(r.detail).filter(([k]) => !/hash|mac|prev/i.test(k)).map(([k, v]) => `${k}=${typeof v === 'object' ? JSON.stringify(v).slice(0, 80) : String(v).slice(0, 80)}`).join(' · ') : '';
+      return `<tr><td>${r.seq || '—'}</td><td>${fmtDate(r.at)}</td><td>${esc(r.category || '')}</td><td>${esc(r.type || '')}</td><td>${esc(r.action || '')}</td><td>${esc(r.actorName || '匿名')}</td><td>${esc(r.path || r.detail?.model || '—')}</td><td class="muted">${esc(detail.slice(0, 220))}</td><td><code>${esc(String(r.hash || '').slice(-12))}</code></td></tr>`;
+    }).join('')}</tbody></table>` || '<p class="muted">暂无日志</p>';
   } catch (err) { toast(err.message, true); }
 }
 
@@ -1559,8 +1902,19 @@ async function gtRetryJob(id) {
   } catch (err) { toast(err.message, true); }
 }
 
-// 选择主审模型：默认 14B，可升级更高参数；展示各模型预估耗时与当前队列
+const REVIEW_CATEGORIES = ['申请文件审核', '翻译审核', '通知书答复审核'];
+
+async function loadReviewers() {
+  try {
+    const data = await api('/api/reviewers');
+    state.reviewers = data.items || [];
+  } catch (_) { state.reviewers = []; }
+  return state.reviewers;
+}
+
+// 选择主审模型 + 复核人：默认 14B，可升级更高参数；展示各模型预估耗时与当前队列
 async function showModelChoice(body) {
+  if (REVIEW_CATEGORIES.includes(body.category)) await loadReviewers();
   const filesBytes = body.files.reduce((s, f) => s + (Number(f.size) || 0), 0);
   const filesCount = body.files.length;
   const hasVision = body.files.some((f) => /\.(png|jpe?g|bmp|tiff?|webp|pdf|docx?)$/i.test(f.name || ''));
@@ -1606,8 +1960,17 @@ async function showModelChoice(body) {
       <span class="mo-est">${est}</span>
     </label>`;
   }).join('');
+  const reviewSection = REVIEW_CATEGORIES.includes(body.category) ? `
+    <div class="reviewer-pick">
+      <div class="muted" style="margin-bottom:6px">复核人（原流程的人工校验环节）：大模型初稿完成后，将进入所选复核人的「复核任务」标签进行逐条问题确认与说明。</div>
+      <label>选择复核人<select id="reviewerSelect" required>
+        <option value="">请选择复核人</option>
+        ${state.reviewers.map((r, idx) => `<option value="${esc(r.id)}"${idx === 0 ? ' selected' : ''}>${esc(r.name)} · ${esc(r.title || r.group || '')}${idx < 4 ? '（优先）' : ''}</option>`).join('')}
+      </select></label>
+    </div>` : '';
   const html = `<div class="notice">${esc(data.note || '')}</div>
     <div class="model-choice-summary"><span>当前排队任务：<strong>${Number(data.queueAhead) || 0}</strong> 个</span><span>所选模型仅用于主审，复核模型自动错开</span></div>
+    ${reviewSection}
     <div class="muted" style="margin-bottom:6px">★ 为「${esc(data.category || '')}」重点维度；等级 ● 越多能力越强（相对本机 6GB 显存、4096 上下文条件）。图形/公式识别由解析层 OCR 完成，此处表示与该管道的配合度。</div>
     ${dimHeader}
     <div class="model-opts">${rows}</div>
@@ -1615,8 +1978,10 @@ async function showModelChoice(body) {
   const confirmCreate = async () => {
     const picked = document.querySelector('input[name="analysisModel"]:checked')?.value || def;
     if (!picked) return;
+    const reviewerId = $('#reviewerSelect') ? $('#reviewerSelect').value : '';
+    if (REVIEW_CATEGORIES.includes(body.category) && !reviewerId) { toast('请选择复核人', true); return; }
     try {
-      const created = await api('/api/cases', { method: 'POST', body: { ...body, analysisModel: picked } });
+      const created = await api('/api/cases', { method: 'POST', body: { ...body, analysisModel: picked, reviewerId } });
       toast('工作事项和任务已创建');
       closeModal();
       state.selectedFiles = [];
@@ -1944,6 +2309,19 @@ function bindEvents() {
   $('#refreshTasks').addEventListener('click', loadTasks);
   $('#taskQueueFilter').addEventListener('change', loadTasks);
   $('#taskCategoryFilter').addEventListener('change', loadTasks);
+  $('#emergencyStopBtn').addEventListener('click', emergencyStop);
+  $('#refreshReviewTasks').addEventListener('click', loadReviewTasks);
+  $('#reviewTaskFilter').addEventListener('change', loadReviewTasks);
+  $('#auditRefreshBtn').addEventListener('click', loadAuditLogs);
+  $('#auditCategoryFilter').addEventListener('change', loadAuditLogs);
+  $('#auditQuery').addEventListener('keydown', (e) => { if (e.key === 'Enter') loadAuditLogs(); });
+  $('#auditVerifyBtn2').addEventListener('click', async () => {
+    try {
+      const r = await api('/api/admin/audit-chain/verify');
+      showAlert('日志完整性校验', r.ok ? `哈希链完整，共 ${r.count} 条记录，${r.anchors} 个锚点，未发现篡改。` : `校验失败：${r.reason || '记录被修改'}`, r.ok ? 'success' : 'error');
+      loadAuditLogs();
+    } catch (err) { toast(err.message, true); }
+  });
 
   $('#sampleBtn').addEventListener('click', async () => {
     try {

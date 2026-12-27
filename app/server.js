@@ -30,6 +30,8 @@ const modelProfiles = require('./model-profiles');
 const caseLibraryCore = require('./case-library');
 const taskLineage = require('./task-lineage');
 const taskRecovery = require('./task-recovery');
+const reviewRoster = require('./review-roster');
+const reviewTasks = require('./review-tasks');
 const techGlossary = require('./tech-glossary');
 const knowledgeBase = require('./knowledge-base');
 const updateChecker = require('./update-checker');
@@ -100,6 +102,7 @@ const FILES = {
   settings: path.join(DATA_DIR, 'settings.json'),
   graphTranslations: path.join(DATA_DIR, 'graph-translations.json'),
   caseLibrary: path.join(DATA_DIR, 'case-library.json'),
+  reviewTasks: path.join(DATA_DIR, 'review-tasks.json'),
 };
 
 const ROLES = {
@@ -150,6 +153,7 @@ const SEED_TEST_USERS = [
   ['test1', '测试用户一', ['系统测试'], '普通用户测试账号', 'user', []],
   ['test2', '测试审核员', ['系统测试'], '审核员测试账号', 'auditor', ['申请文件审核', '翻译审核', '通知书答复审核', '其他']],
   ['test3', '测试复核员', ['系统测试'], '复核校验员测试账号', 'verifier', []],
+  ['zhuzhengqiang', '朱正强', ['系统管理'], '超级管理员（全部操作权限）', 'super_admin', ['申请文件审核', '翻译审核', '通知书答复审核', '其他']],
 ];
 
 function readJson(file, fallback) {
@@ -331,7 +335,7 @@ function initDb() {
   for (const [file, fallback] of [
     [FILES.registrations, []], [FILES.resets, []], [FILES.cases, []], [FILES.tasks, []],
     [FILES.reviews, []], [FILES.notifications, []], [FILES.audit, []], [FILES.sessions, []],
-    [FILES.graphTranslations, []], [FILES.caseLibrary, []],
+    [FILES.graphTranslations, []], [FILES.caseLibrary, []], [FILES.reviewTasks, []],
   ]) {
     if (!fs.existsSync(file)) saveJson(file, fallback);
   }
@@ -356,6 +360,7 @@ const db = {
   settings: Object.assign(defaultSettings(), readJson(FILES.settings, {})),
   graphTranslations: readJson(FILES.graphTranslations, []),
   caseLibrary: readJson(FILES.caseLibrary, []),
+  reviewTasks: readJson(FILES.reviewTasks, []),
 };
 const sessionSecret = fs.readFileSync(SECRET_FILE, 'utf8').trim();
 const auditKey = Buffer.from(fs.readFileSync(AUDIT_KEY_FILE, 'utf8').trim(), 'hex');
@@ -970,7 +975,7 @@ function canAccessCase(user, caseObj) {
   if (!caseObj) return false;
   if (['verifier', 'super_admin'].includes(user.role)) return true;
   if (caseObj.ownerId === user.id) return true;
-  return db.tasks.some((t) => t.caseId === caseObj.id && t.assigneeId === user.id);
+  return db.tasks.some((t) => t.caseId === caseObj.id && (t.assigneeId === user.id || t.reviewerId === user.id));
 }
 
 // 图形翻译任务统一映射为“事项/任务”视图，纳入工作事项、任务队列与仪表盘。
@@ -1231,6 +1236,9 @@ function jsonFromText(text) {
 async function ollamaGenerate(model, prompt, jsonMode = true, maxTokens = null) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 40 * 60 * 1000);
+  const onEmergencyAbort = () => controller.abort();
+  if (emergencyAbortController) emergencyAbortController.signal.addEventListener('abort', onEmergencyAbort, { once: true });
+  const t0 = Date.now();
   try {
     const routing = reviewRules.RULES?.modelRouting || {};
     const cap = maxTokens || Number(db.settings.maxOutputTokens || routing.maxOutputTokens || 900);
@@ -1255,9 +1263,20 @@ async function ollamaGenerate(model, prompt, jsonMode = true, maxTokens = null) 
     });
     if (!response.ok) throw new Error(`Ollama HTTP ${response.status}`);
     const data = await response.json();
+    appendAuditChain({
+      type: 'model_call', action: 'ollama_generate', actorName: 'system',
+      detail: { model, jsonMode, promptChars: String(prompt || '').length, outChars: String(data.response || '').length, durationMs: Date.now() - t0, ok: true },
+    });
     return data.response || '';
+  } catch (err) {
+    appendAuditChain({
+      type: 'model_call', action: 'ollama_generate', actorName: 'system',
+      detail: { model, jsonMode, promptChars: String(prompt || '').length, durationMs: Date.now() - t0, ok: false, error: String(err.message || err).slice(0, 200), emergency: !!emergencyStopMode },
+    });
+    throw err;
   } finally {
     clearTimeout(timeout);
+    if (emergencyAbortController) emergencyAbortController.signal.removeEventListener('abort', onEmergencyAbort);
   }
 }
 
@@ -1428,7 +1447,22 @@ async function parseUploadedFiles(files) {
 const modelQueue = [];
 let modelRunning = false;
 let modelCurrentJob = null;
+// 待处理队列人工次序与紧急停止状态
+let queueSuspended = false;
+let emergencyAbortController = null;
+let emergencyStopMode = false;
+const QUEUE_CONTROLLERS = new Set(['chenggang', 'qinjie', 'zhaojiajun', 'gaozidan', 'zhuzhengqiang']);
 
+function queueRankOf(taskOrId) {
+  const id = typeof taskOrId === 'string' ? taskOrId : taskOrId?.id;
+  const idx = (db.settings.queueOrder || []).indexOf(id);
+  return idx < 0 ? Number.MAX_SAFE_INTEGER : idx;
+}
+function queueSortValue(job) {
+  const rank = queueRankOf(job.taskId);
+  if (rank < Number.MAX_SAFE_INTEGER) return rank - 1000000; // 人工置顶/排序优先于期限
+  return modelJobDeadline(job);
+}
 function modelJobDeadline(job) {
   if (job.deadline != null) return job.deadline;
   return deadlineOf(job.task) || Number.MAX_SAFE_INTEGER;
@@ -1441,11 +1475,20 @@ function insertModelJob(job) {
     while (
       idx < modelQueue.length &&
       modelQueue[idx].kind === 'analysis' &&
-      modelJobDeadline(modelQueue[idx]) <= modelJobDeadline(job)
+      queueSortValue(modelQueue[idx]) <= queueSortValue(job)
     ) idx += 1;
   }
   modelQueue.splice(idx, 0, job);
   processModelQueue();
+}
+// 仅重排尚未开始执行的分析作业，不打断正在运行的任务
+function syncQueueOrder() {
+  const analysisJobs = modelQueue.filter((j) => j.kind === 'analysis');
+  const rest = modelQueue.filter((j) => j.kind !== 'analysis');
+  analysisJobs.sort((a, b) => queueSortValue(a) - queueSortValue(b));
+  modelQueue.length = 0;
+  // 保持解析作业优先于分析作业
+  modelQueue.push(...rest, ...analysisJobs);
 }
 
 function enqueueAnalysis(taskId, options = {}) {
@@ -1485,7 +1528,7 @@ function enqueueParseJob(runner) {
 }
 
 function processModelQueue() {
-  if (modelRunning) return;
+  if (modelRunning || queueSuspended) return;
   // 跳过已暂停或已取消的任务，避免继续调度
   while (modelQueue.length) {
     const head = modelQueue[0];
@@ -1508,6 +1551,10 @@ function processModelQueue() {
     caseNo: job.caseNo || '',
     startedAt: new Date().toISOString(),
   };
+  appendAuditChain({
+    type: 'task_exec', action: 'model_job_start', actorName: 'system',
+    detail: { kind: job.kind, taskId: job.taskId || null, title: String(job.title || '').slice(0, 200), caseNo: job.caseNo || '' },
+  });
   Promise.resolve()
     .then(() => (job.kind === 'analysis' ? runAutoReview(job.taskId, job.options || {}) : job.run()))
     .then(
@@ -1516,6 +1563,20 @@ function processModelQueue() {
         if (job.kind === 'analysis') {
           log('ERROR', `Auto review failed for ${job.taskId}: ${err.message}`);
           const task = db.tasks.find((t) => t.id === job.taskId);
+          if (task && emergencyStopMode) {
+            // 紧急停止：不判失败、不触发断点自动恢复，交由超级管理员手工指定后续任务
+            task.autoStatus = 'paused';
+            task.status = 'paused';
+            task.paused = true;
+            task.pauseRequested = false;
+            task.emergencyStopped = true;
+            task.autoError = '已由超级管理员紧急停止';
+            pushTimeline(task, 'system', '紧急停止', '超级管理员中断当前执行，等待手工指定后续任务');
+            persist('tasks');
+            addAudit({ id: 'system', name: 'system', role: 'system' }, 'emergency_stop_applied', { taskId: task.id, reason: String(err.message || '').slice(0, 200) });
+            emergencyStopMode = false;
+            return;
+          }
           if (task) {
             task.autoStatus = 'failed';
             task.status = 'failed';
@@ -1538,6 +1599,10 @@ function processModelQueue() {
       if (job.kind === 'parse') job.reject(err);
     })
     .finally(() => {
+      appendAuditChain({
+        type: 'task_exec', action: 'model_job_end', actorName: 'system',
+        detail: { kind: job.kind, taskId: job.taskId || null, caseNo: job.caseNo || '' },
+      });
       modelCurrentJob = null;
       modelRunning = false;
       setImmediate(() => {
@@ -2007,11 +2072,31 @@ async function runAutoReview(taskId, options = {}) {
     task.reviewOutputs.sort((a, b) => a.round - b.round);
     pushTimeline(task, 'system', '生成审核报告', reportFile.name);
   }
+  // 大模型初稿完成 → 生成复核人侧「复核任务」（含原文件、处理要求、起止时间、模型、初步产出与问题清单）
+  if (task.reviewerId) {
+    const rt = reviewTasks.buildReviewTask({
+      task, caseObj, autoReview: task.autoReview, reportFile,
+      startedAt: task.autoStartedAt || task.createdAt, completedAt: task.autoFinishedAt,
+      crossCheckModel: route.crossCheckModel,
+    });
+    db.reviewTasks = (db.reviewTasks || []).filter((x) => x.taskId !== task.id);
+    db.reviewTasks.push(rt);
+    task.reviewTaskId = rt.id;
+    task.reviewStatus = 'ready';
+    pushTimeline(task, 'system', '复核初稿就绪', `已生成 ${rt.issues.length} 项问题清单，等待复核人 ${rt.reviewerName || ''} 确认`);
+    persist('reviewTasks');
+    addNotification([task.reviewerId], '复核任务已就绪', `任务「${task.title}」大模型初稿已完成，请在「复核任务」中确认问题清单`, task.id, `review_ready_${task.id}`);
+  }
   persist('tasks');
   // 审核完成并入案例集（结构化数据直接分类，无需额外模型推理）
   ingestReviewToLibrary(task, caseObj, task.autoReview, finalResult, reportFile ? reportFile.name : '');
   const userIds = [task.ownerId, task.assigneeId, ...db.users.filter((u) => u.role === 'verifier').map((u) => u.id)];
   addNotification(userIds, '自动校验完成', `任务「${task.title}」自动校验完成：${finalResult}`, task.id);
+  addAudit({ id: 'system', name: 'system', role: 'system' }, 'model_review_completed', {
+    taskId: task.id, caseNo: task.caseNo, analysisModel: route.analysisModel,
+    crossCheckModel: route.crossCheckModel, crossCheckStatus, finalResult,
+    issues: (task.autoReview?.mergedIssues || []).length, reviewTaskId: task.reviewTaskId || null,
+  });
   if (folderWatcher && task.source === 'folder') {
     folderWatcher.onTaskComplete(taskId, {
       finalResult,
@@ -2325,6 +2410,166 @@ async function handleApi(req, res, pathname, method) {
     const user = requireAuth(req, res, { allowPasswordChange: true });
     if (!user) return;
     return sendJson(res, 200, { categories: db.settings.categories });
+  }
+
+  // 复核人队列（固定优先顺序 + 代理一处/二处其他人员 + 朱正强）
+  if (pathname === '/api/reviewers' && method === 'GET') {
+    const user = requireAuth(req, res);
+    if (!user) return;
+    return sendJson(res, 200, { items: reviewRoster.orderedReviewers(db.users) });
+  }
+
+  function canAccessReviewTask(user, rt) {
+    if (!rt) return false;
+    if (['super_admin', 'verifier'].includes(user.role)) return true;
+    return rt.reviewerId === user.id || rt.ownerId === user.id;
+  }
+  function generateReviewCheckDocx(rt, task) {
+    const resultsDir = path.join(UPLOADS_DIR, rt.caseId, 'results');
+    fs.mkdirSync(resultsDir, { recursive: true });
+    const name = `${safeFileName(rt.caseNo || 'CASE')}_复核意见_${stampNow()}.docx`;
+    const outPath = path.join(resultsDir, name);
+    const tmpDir = path.join(UPLOADS_DIR, '.parse-tmp');
+    fs.mkdirSync(tmpDir, { recursive: true });
+    const payloadPath = path.join(tmpDir, `${uid('rvp')}.json`);
+    fs.writeFileSync(payloadPath, JSON.stringify(reviewTasks.buildReviewPayload(rt, task)), 'utf8');
+    const r = spawnSync(PYTHON_BIN, [path.join(APP_DIR, 'make_review_check_docx.py'), payloadPath, outPath], { cwd: APP_DIR, encoding: 'utf8' });
+    try { fs.unlinkSync(payloadPath); } catch (_) {}
+    if (r.status !== 0 || !fs.existsSync(outPath)) {
+      log('ERROR', `复核意见书生成失败: ${String(r.stderr || r.stdout || '').slice(0, 400)}`);
+      return null;
+    }
+    return { name, size: fs.statSync(outPath).size, path: outPath };
+  }
+  function reviewTaskView(rt) {
+    const conf = rt.confirmations || {};
+    const issues = rt.issues || [];
+    const confirmedCount = issues.filter((i) => conf[i.id] && conf[i.id].confirmed !== undefined && conf[i.id].confirmed !== null).length;
+    return Object.assign({}, rt, {
+      issueCount: issues.length,
+      formCount: issues.filter((i) => i.type === '形式问题').length,
+      substantiveCount: issues.filter((i) => i.type === '实质问题').length,
+      confirmedCount,
+    });
+  }
+
+  if (pathname === '/api/review-tasks' && method === 'GET') {
+    const user = requireAuth(req, res);
+    if (!user) return;
+    const mine = new URL(req.url, 'http://x').searchParams.get('mine') === 'true';
+    let items = (db.reviewTasks || []).filter((rt) => canAccessReviewTask(user, rt));
+    if (mine) items = items.filter((rt) => rt.reviewerId === user.id);
+    items = items.map(reviewTaskView).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    return sendJson(res, 200, { items });
+  }
+
+  const rtMatch = pathname.match(/^\/api\/review-tasks\/([^/]+)$/);
+  if (rtMatch && method === 'GET') {
+    const user = requireAuth(req, res);
+    if (!user) return;
+    const rt = (db.reviewTasks || []).find((x) => x.id === rtMatch[1]);
+    if (!canAccessReviewTask(user, rt)) return sendJson(res, 404, { error: '复核任务不存在或无权访问' });
+    return sendJson(res, 200, { reviewTask: reviewTaskView(rt) });
+  }
+
+  const rtDraftMatch = pathname.match(/^\/api\/review-tasks\/([^/]+)\/draft$/);
+  if (rtDraftMatch && method === 'POST') {
+    const user = requireAuth(req, res);
+    if (!user) return;
+    const rt = (db.reviewTasks || []).find((x) => x.id === rtDraftMatch[1]);
+    if (!rt || (rt.reviewerId !== user.id && user.role !== 'super_admin')) return sendJson(res, 403, { error: '该复核任务不属于你' });
+    if (rt.state === 'submitted') return sendJson(res, 400, { error: '复核已提交，不可再修改缓存' });
+    if (body.confirmations && typeof body.confirmations === 'object') {
+      const known = new Set((rt.issues || []).map((i) => i.id));
+      const merged = Object.assign({}, rt.confirmations || {});
+      for (const [k, v] of Object.entries(body.confirmations)) {
+        if (!known.has(k) || !v || typeof v !== 'object') continue;
+        merged[k] = {
+          confirmed: v.confirmed === true ? true : v.confirmed === false ? false : null,
+          note: String(v.note || '').slice(0, 4000),
+          updatedAt: new Date().toISOString(),
+        };
+      }
+      rt.confirmations = merged;
+    }
+    if (body.reviewConclusion !== undefined) rt.reviewConclusion = String(body.reviewConclusion || '').slice(0, 1000);
+    if (body.reviewOpinion !== undefined) rt.reviewOpinion = String(body.reviewOpinion || '').slice(0, 8000);
+    if (rt.state === 'ready') rt.state = 'in_progress';
+    rt.updatedAt = new Date().toISOString();
+    persist('reviewTasks');
+    addAudit(user, 'review_task_draft', { reviewTaskId: rt.id, taskId: rt.taskId, keys: Object.keys(body.confirmations || {}).length });
+    return sendJson(res, 200, { reviewTask: reviewTaskView(rt) });
+  }
+
+  const rtSubmitMatch = pathname.match(/^\/api\/review-tasks\/([^/]+)\/submit$/);
+  if (rtSubmitMatch && method === 'POST') {
+    const user = requireAuth(req, res);
+    if (!user) return;
+    const rt = (db.reviewTasks || []).find((x) => x.id === rtSubmitMatch[1]);
+    if (!rt || (rt.reviewerId !== user.id && user.role !== 'super_admin')) return sendJson(res, 403, { error: '该复核任务不属于你' });
+    if (rt.state === 'submitted') return sendJson(res, 400, { error: '复核已提交' });
+    const task = db.tasks.find((t) => t.id === rt.taskId);
+    if (!task) return sendJson(res, 404, { error: '关联任务不存在' });
+    if (body.confirmations && typeof body.confirmations === 'object') {
+      const known = new Set((rt.issues || []).map((i) => i.id));
+      const merged = Object.assign({}, rt.confirmations || {});
+      for (const [k, v] of Object.entries(body.confirmations)) {
+        if (!known.has(k) || !v || typeof v !== 'object') continue;
+        merged[k] = {
+          confirmed: v.confirmed === true ? true : v.confirmed === false ? false : null,
+          note: String(v.note || '').slice(0, 4000),
+          updatedAt: new Date().toISOString(),
+        };
+      }
+      rt.confirmations = merged;
+    }
+    if (body.reviewConclusion !== undefined) rt.reviewConclusion = String(body.reviewConclusion || '').slice(0, 1000);
+    if (body.reviewOpinion !== undefined) rt.reviewOpinion = String(body.reviewOpinion || '').slice(0, 8000);
+    const conf = rt.confirmations || {};
+    const confirmedYes = (rt.issues || []).filter((i) => conf[i.id]?.confirmed === true).length;
+    const confirmedNo = (rt.issues || []).filter((i) => conf[i.id]?.confirmed === false).length;
+    const unconfirmed = (rt.issues || []).length - confirmedYes - confirmedNo;
+    if (unconfirmed > 0 && body.force !== true) {
+      return sendJson(res, 400, { error: `还有 ${unconfirmed} 条问题未确认是否存在，请逐条确认后再提交（或勾选强制提交）`, unconfirmed });
+    }
+    rt.submittedAt = new Date().toISOString();
+    rt.state = 'submitted';
+    rt.updatedAt = rt.submittedAt;
+    const reviewFile = generateReviewCheckDocx(rt, task);
+    rt.reviewReport = reviewFile ? { name: reviewFile.name, size: reviewFile.size } : null;
+    // 阶段产物：初稿报告 + 复核意见书；初稿审核意见与复核意见一起发送给任务创建人
+    const stageOutputs = [];
+    if (rt.draftReport) stageOutputs.push({ stage: '阶段一 · 大模型初稿审核意见', label: '大模型初稿', name: rt.draftReport.name, size: rt.draftReport.size, at: rt.completedAt, kind: 'draft' });
+    if (reviewFile) stageOutputs.push({ stage: '阶段二 · 复核人复核意见', label: '复核人意见', name: reviewFile.name, size: reviewFile.size, at: rt.submittedAt, kind: 'review' });
+    task.stageOutputs = stageOutputs;
+    // 兼容人工校验主流程，避免任务停在 waiting_manual
+    task.manualStatus = 'submitted';
+    task.manualReview = {
+      platform: `复核人确认（${rt.reviewerName || user.name}）`,
+      conclusion: `${rt.reviewConclusion || '已复核'}；确认存在 ${confirmedYes} 项，排除 ${confirmedNo} 项，未确认 ${unconfirmed} 项`,
+      resultFile: reviewFile ? { name: reviewFile.name, size: reviewFile.size, storedPath: reviewFile.path } : null,
+      submittedBy: user.id,
+      submittedByName: user.name,
+      submittedAt: rt.submittedAt,
+      reviewTaskId: rt.id,
+    };
+    task.reviewStatus = 'submitted';
+    pushTimeline(task, user.id, '复核人提交复核意见', `确认存在 ${confirmedYes} 项 / 排除 ${confirmedNo} 项；初稿意见与复核意见已合并发送给创建人 ${rt.ownerName || ''}`);
+    if (task.autoStatus === 'completed' || task.autoStatus === 'failed' || task.autoStatus === 'disabled') {
+      task.status = 'completed';
+      task.completedAt = rt.submittedAt;
+    } else {
+      task.status = 'waiting_auto';
+    }
+    persist('reviewTasks');
+    persist('tasks');
+    addNotification([rt.ownerId, rt.reviewerId].filter(Boolean), '复核完成 · 初稿与复核意见已送达',
+      `任务「${task.title}」复核已提交：确认存在 ${confirmedYes} 项、排除 ${confirmedNo} 项`, task.id, `review_submitted_${rt.id}`);
+    addAudit(user, 'review_task_submit', {
+      reviewTaskId: rt.id, taskId: task.id, confirmedYes, confirmedNo, unconfirmed,
+      reviewReport: reviewFile?.name || null,
+    });
+    return sendJson(res, 200, { reviewTask: reviewTaskView(rt), stageOutputs, task });
   }
 
   // ---- 任务历史回顾：普通用户仅能看到自己的历史与产出 ----
@@ -2909,6 +3154,16 @@ async function handleApi(req, res, pathname, method) {
       official: body.officialDeadline || null,
     };
     const assignee = assignReviewer(category);
+    // 审核类任务：创建人在复核人队列中选择复核人（原流程的人工校验环节）
+    const REVIEW_CATEGORIES = ['申请文件审核', '翻译审核', '通知书答复审核'];
+    const reviewerRoster = reviewRoster.orderedReviewers(db.users);
+    let reviewer = null;
+    if (REVIEW_CATEGORIES.includes(category)) {
+      if (body.reviewerId) {
+        reviewer = reviewerRoster.find((r) => r.id === body.reviewerId) || null;
+        if (!reviewer) return sendJson(res, 400, { error: '所选复核人不在复核人队列中' });
+      }
+    }
     // 整体历史任务清单：依据待处理文件、任务事项、代理人判定重复/进一步任务，产出命名延续前一次+1
     const history = taskLineage.buildHistory(db.tasks, db.cases, db.graphTranslations);
     const lineage = taskLineage.classify({
@@ -2949,6 +3204,10 @@ async function handleApi(req, res, pathname, method) {
       ownerName: user.name,
       assigneeId: assignee ? assignee.id : null,
       assigneeName: assignee ? assignee.name : '',
+      reviewerId: reviewer ? reviewer.id : null,
+      reviewerName: reviewer ? reviewer.name : '',
+      reviewStatus: reviewer ? 'awaiting_draft' : null,
+      reviewTask: null,
       status: assignee ? 'assigned' : 'unassigned',
       customerDeadline: deadlines.customer,
       internalDeadline: deadlines.internal,
@@ -2971,6 +3230,9 @@ async function handleApi(req, res, pathname, method) {
       addNotification(db.users.filter((u) => u.role === 'super_admin').map((u) => u.id), '任务待分配', `任务「${task.title}」暂无具备资格的审核员`, taskId);
     }
     addNotification([user.id], '任务创建成功', `工作事项和任务「${caseNo}」已建立`, taskId);
+    if (reviewer) {
+      addNotification([reviewer.id], '复核任务待生成', `任务「${task.title}」已指定你为复核人，大模型初稿完成后将出现在「复核任务」标签`, taskId, `review_wait_${taskId}`);
+    }
     db.tasks.push(task);
     persist('cases');
     persist('tasks');
@@ -3030,6 +3292,151 @@ async function handleApi(req, res, pathname, method) {
     return sendJson(res, 200, { events, files: caseObj.files || [], tasks: relatedTasks });
   }
 
+  // ---- 待处理任务队列：当日全部提交 + 历史未完成（含运行中），支持次序调整与紧急停止 ----
+  function todayQueueItems(user) {
+    const today = new Date().toISOString().slice(0, 10);
+    const items = db.tasks.filter((t) => !isTerminal(t) || String(t.createdAt || '').slice(0, 10) === today)
+      .map((t) => Object.assign({}, t, { daysLeft: daysLeft(t), progressPercent: taskProgressPercent(t) }))
+      .concat(visibleGraphJobs(user).map(graphTaskView));
+    const order = db.settings.queueOrder || [];
+    items.sort((a, b) => {
+      const ia = order.indexOf(a.id), ib = order.indexOf(b.id);
+      const ra = ia < 0 ? Number.MAX_SAFE_INTEGER : ia;
+      const rb = ib < 0 ? Number.MAX_SAFE_INTEGER : ib;
+      if (ra !== rb) return ra - rb;
+      const da = deadlineOf(a) || Infinity, dbd = deadlineOf(b) || Infinity;
+      if (da !== dbd) return da - dbd;
+      return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+    });
+    return items;
+  }
+  if (pathname === '/api/queue' && method === 'GET') {
+    const user = requireAuth(req, res);
+    if (!user) return;
+    return sendJson(res, 200, {
+      items: todayQueueItems(user),
+      running: modelCurrentJob,
+      suspended: queueSuspended,
+      canControl: QUEUE_CONTROLLERS.has(String(user.username || '').toLowerCase()),
+      canEmergencyStop: String(user.username || '').toLowerCase() === 'zhuzhengqiang',
+      order: db.settings.queueOrder || [],
+    });
+  }
+  if (pathname === '/api/queue/reorder' && method === 'POST') {
+    const user = requireAuth(req, res);
+    if (!user) return;
+    if (!QUEUE_CONTROLLERS.has(String(user.username || '').toLowerCase())) {
+      return sendJson(res, 403, { error: '仅程钢、秦杰、赵家俊、高紫丹、朱正强可调整任务队列次序' });
+    }
+    const action = String(body.action || '');
+    const task = db.tasks.find((t) => t.id === body.taskId);
+    if (!task) return sendJson(res, 404, { error: '任务不存在' });
+    const base = todayQueueItems(user).filter((t) => !t.kind).map((t) => t.id);
+    let order = (db.settings.queueOrder || []).filter((id) => base.includes(id));
+    for (const id of base) if (!order.includes(id)) order.push(id);
+    let detail = '';
+    if (['top', 'up', 'down'].includes(action)) {
+      const idx = order.indexOf(task.id);
+      if (idx < 0) return sendJson(res, 400, { error: '任务不在当前队列中' });
+      if (action === 'top') { order.splice(idx, 1); order.unshift(task.id); detail = '置顶'; }
+      else if (action === 'up' && idx > 0) { [order[idx - 1], order[idx]] = [order[idx], order[idx - 1]]; detail = '上升'; }
+      else if (action === 'down' && idx < order.length - 1) { [order[idx + 1], order[idx]] = [order[idx], order[idx + 1]]; detail = '下降'; }
+      else detail = `${action}（边界无变化）`;
+      db.settings.queueOrder = order;
+      persist('settings');
+      syncQueueOrder();
+    } else if (action === 'pause') {
+      if (isTerminal(task)) return sendJson(res, 400, { error: '任务已结束，无法暂停' });
+      if (task.paused) return sendJson(res, 400, { error: '任务已处于暂停状态' });
+      task.paused = true;
+      task.pausedAt = new Date().toISOString();
+      task.pausedBy = user.id;
+      task.pausedByName = user.name;
+      if (task.autoStatus === 'running') task.pauseRequested = true;
+      pushTimeline(task, user.id, '队列暂停', '不打断当前执行，暂停该任务的后续处理');
+      persist('tasks');
+      detail = '暂停';
+    } else if (action === 'resume') {
+      if (!task.paused) return sendJson(res, 400, { error: '任务未处于暂停状态' });
+      task.paused = false;
+      task.pauseRequested = false;
+      task.pausedAt = null;
+      task.pausedBy = null;
+      task.pausedByName = null;
+      task.emergencyStopped = false;
+      if (task.autoStatus === 'queued' || task.autoStatus === 'running' || task.autoStatus === 'paused') {
+        task.autoStatus = 'queued';
+        task.autoStartedAt = null;
+      }
+      pushTimeline(task, user.id, '队列恢复', '任务重新进入后续队列');
+      persist('tasks');
+      if (task.autoStatus === 'queued') enqueueAnalysis(task.id);
+      detail = '恢复';
+    } else {
+      return sendJson(res, 400, { error: '无效的队列操作' });
+    }
+    addAudit(user, 'queue_reorder', { taskId: task.id, action, detail });
+    return sendJson(res, 200, { ok: true, action, detail, items: todayQueueItems(user), order: db.settings.queueOrder || [] });
+  }
+  if (pathname === '/api/queue/emergency-stop' && method === 'POST') {
+    const user = requireAuth(req, res);
+    if (!user) return;
+    if (String(user.username || '').toLowerCase() !== 'zhuzhengqiang') {
+      return sendJson(res, 403, { error: '仅朱正强可执行紧急停止' });
+    }
+    if (body.confirmed !== true) return sendJson(res, 400, { error: '请二次确认紧急停止' });
+    const stoppedId = modelCurrentJob?.taskId || null;
+    queueSuspended = true;
+    emergencyAbortController = new AbortController();
+    emergencyStopMode = !!modelRunning;
+    if (emergencyStopMode) {
+      emergencyAbortController.abort();
+      const runningTask = db.tasks.find((t) => t.id === stoppedId);
+      if (runningTask) {
+        runningTask.paused = true;
+        runningTask.pauseRequested = false;
+        persist('tasks');
+      }
+    } else {
+      emergencyStopMode = false;
+    }
+    addAudit(user, 'queue_emergency_stop', { stoppedTaskId: stoppedId, wasRunning: !!modelRunning });
+    return sendJson(res, 200, { ok: true, suspended: true, stoppedTaskId: stoppedId });
+  }
+  if (pathname === '/api/queue/start' && method === 'POST') {
+    const user = requireAuth(req, res);
+    if (!user) return;
+    if (String(user.username || '').toLowerCase() !== 'zhuzhengqiang') {
+      return sendJson(res, 403, { error: '仅朱正强可手工指定后续任务执行' });
+    }
+    const task = db.tasks.find((t) => t.id === body.taskId);
+    if (!task) return sendJson(res, 404, { error: '任务不存在' });
+    if (isTerminal(task)) return sendJson(res, 400, { error: '任务已结束，无法启动' });
+    queueSuspended = false;
+    emergencyAbortController = null;
+    emergencyStopMode = false;
+    const base = todayQueueItems(user).filter((t) => !t.kind).map((t) => t.id);
+    const order = [task.id, ...(db.settings.queueOrder || []).filter((id) => id !== task.id && base.includes(id))];
+    for (const id of base) if (!order.includes(id)) order.push(id);
+    db.settings.queueOrder = order;
+    persist('settings');
+    task.paused = false;
+    task.pauseRequested = false;
+    task.pausedAt = null;
+    task.pausedBy = null;
+    task.pausedByName = null;
+    task.emergencyStopped = false;
+    task.autoStatus = 'queued';
+    task.autoStartedAt = null;
+    pushTimeline(task, user.id, '指定启动', '紧急停止后由超级管理员手工指定优先执行，其余任务继续按队列推进');
+    persist('tasks');
+    addAudit(user, 'queue_manual_start', { taskId: task.id });
+    enqueueAnalysis(task.id);
+    syncQueueOrder();
+    setImmediate(() => processModelQueue());
+    return sendJson(res, 200, { ok: true, taskId: task.id, items: todayQueueItems(user) });
+  }
+
   if (pathname === '/api/tasks' && method === 'GET') {
     const user = requireAuth(req, res);
     if (!user) return;
@@ -3058,6 +3465,42 @@ async function handleApi(req, res, pathname, method) {
     const task = db.tasks.find((t) => t.id === taskMatch[1]);
     if (!task || !canAccessCase(user, db.cases.find((c) => c.id === task.caseId))) return sendJson(res, 404, { error: '任务不存在或无权访问' });
     return sendJson(res, 200, { task });
+  }
+
+  // 复核定位：返回原文件分段文本，供复核人按问题定位/高亮到原文位置
+  const sourceTextMatch = pathname.match(/^\/api\/tasks\/([^/]+)\/source-text$/);
+  if (sourceTextMatch && method === 'GET') {
+    const user = requireAuth(req, res);
+    if (!user) return;
+    const task = db.tasks.find((t) => t.id === sourceTextMatch[1]);
+    if (!task || !canAccessCase(user, db.cases.find((c) => c.id === task.caseId))) return sendJson(res, 404, { error: '任务不存在或无权访问' });
+    const cacheDir = path.join(UPLOADS_DIR, '.parse-tmp');
+    fs.mkdirSync(cacheDir, { recursive: true });
+    const files = [];
+    for (const f of (task.sourceFiles || []).slice(0, 20)) {
+      const src = f.storedPath || path.join(UPLOADS_DIR, task.caseId, f.name);
+      if (!fs.existsSync(src)) { files.push({ id: f.id, name: f.name, segments: [], error: '原文件不存在' }); continue; }
+      const key = `${task.caseId}_${f.id}_${fs.statSync(src).size}_${Math.floor(fs.statSync(src).mtimeMs)}`;
+      const cacheFile = path.join(cacheDir, `${String(key).replace(/[^A-Za-z0-9_-]/g, '_')}.txt`);
+      let text = '';
+      if (fs.existsSync(cacheFile)) text = fs.readFileSync(cacheFile, 'utf8');
+      else {
+        const extracted = await extractTextFromFile(src);
+        text = extracted.text || '';
+        fs.writeFileSync(cacheFile, text, 'utf8');
+      }
+      const lines = String(text || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+      const segments = [];
+      let buf = '';
+      for (const line of lines) {
+        if (buf.length + line.length > 700 && buf) { segments.push({ index: segments.length + 1, text: buf }); buf = ''; }
+        buf += (buf ? '\n' : '') + line;
+        if (buf.length >= 700) { segments.push({ index: segments.length + 1, text: buf }); buf = ''; }
+      }
+      if (buf) segments.push({ index: segments.length + 1, text: buf });
+      files.push({ id: f.id, name: f.name, size: f.size, segments });
+    }
+    return sendJson(res, 200, { taskId: task.id, files });
   }
 
   if (taskMatch && method === 'PATCH') {
@@ -3687,6 +4130,55 @@ async function handleApi(req, res, pathname, method) {
       const result = verifyAuditChain();
       addAudit(user, 'verify_audit_chain', { ok: result.ok, count: result.count });
       return sendJson(res, 200, result);
+    }
+
+    // 朱正强：全链路不可篡改日志汇总与分类显示
+    if (pathname === '/api/admin/audit-summary' && method === 'GET') {
+      const url = new URL(req.url, 'http://x');
+      const typeFilter = url.searchParams.get('type') || '';
+      const categoryFilter = url.searchParams.get('category') || '';
+      const q = (url.searchParams.get('q') || '').toLowerCase();
+      const limit = Math.min(500, Math.max(20, Number(url.searchParams.get('limit')) || 200));
+      const categoryOf = (rec) => {
+        if (rec.type === 'model_call') return '大模型运算';
+        if (rec.type === 'task_exec') return '任务执行';
+        if (rec.type === 'access') return '网络访问';
+        const a = String(rec.action || '');
+        if (/login|logout|password|register|reset/i.test(a)) return '登录与账号';
+        if (/create_case|create_graph|intake/i.test(a)) return '任务建立';
+        if (/review/i.test(a)) return '复核操作';
+        if (/queue|pause|resume|cancel|retry|recheck|adjust|emergency/i.test(a)) return '队列与操作';
+        return '其他操作';
+      };
+      let lines = [];
+      try { lines = fs.readFileSync(AUDIT_CHAIN_FILE, 'utf8').split(/\r?\n/).filter(Boolean); } catch (_) {}
+      const all = [];
+      for (const line of lines.slice(-5000)) {
+        try { all.push(JSON.parse(line)); } catch (_) {}
+      }
+      const byType = {}, byCategory = {}, byActor = {};
+      for (const rec of all) {
+        byType[rec.type || 'unknown'] = (byType[rec.type || 'unknown'] || 0) + 1;
+        const c = categoryOf(rec);
+        byCategory[c] = (byCategory[c] || 0) + 1;
+        const who = rec.actorName || '匿名';
+        byActor[who] = (byActor[who] || 0) + 1;
+      }
+      let items = all.filter((rec) => {
+        if (typeFilter && rec.type !== typeFilter) return false;
+        if (categoryFilter && categoryOf(rec) !== categoryFilter) return false;
+        if (q) {
+          const hay = `${rec.action || ''} ${rec.actorName || ''} ${rec.path || ''} ${JSON.stringify(rec.detail || {})}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      }).slice(-limit).reverse().map((rec) => Object.assign({}, rec, { category: categoryOf(rec) }));
+      return sendJson(res, 200, {
+        total: lines.length,
+        byType, byCategory, byActor,
+        chain: verifyAuditChain(),
+        items,
+      });
     }
 
     if (pathname === '/api/admin/backup/now' && method === 'POST') {
