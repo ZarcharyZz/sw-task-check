@@ -1734,7 +1734,7 @@ function processModelQueue() {
       (value) => { job.resolve(value); },
       (err) => {
         if (job.kind === 'analysis') {
-          log('ERROR', `Auto review failed for ${job.taskId}: ${err.message}`);
+          log('ERROR', `Auto review failed for ${job.taskId}: ${err.message}${err.stack ? '\n' + err.stack.split('\n').slice(0, 6).join('\n') : ''}`);
           const task = db.tasks.find((t) => t.id === job.taskId);
           if (task && emergencyStopMode) {
             // 紧急停止：不判失败、不触发断点自动恢复，交由超级管理员手工指定后续任务
@@ -2067,7 +2067,7 @@ async function runAutoReview(taskId, options = {}) {
 
   // 三类子工作流差异化提示词：形式必审 + 实质审查 + 法域/信达雅/通知书答复法规
   // 叠加知识库已审核涉外规则（foreign=true），保留既有规则资产
-  const prompt = workflowRules.buildWorkflowPrompt({
+  let prompt = workflowRules.buildWorkflowPrompt({
     category: task.category, jurisdiction, domain: detectedDomain.domain,
     domainLabel: confirmedSubDomain || detectedDomain.label, tier: route.tier,
     formChecklist, substantiveChecklist, glossaryTerms, deterministicSummary: detSummary,
