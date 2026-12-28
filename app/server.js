@@ -752,6 +752,10 @@ function isTerminal(task) {
   return ['completed', 'cancelled', 'archived'].includes(task.status);
 }
 
+// 本机 6GB 显存可稳定承载的审核模型白名单。27B(17.5GB) 超出显存，长文本推理必超时，
+// 从模型选择、路由、执行三处统一排除，避免反复 fetch failed。
+const VRAM_SAFE_MODELS = new Set(['qwen3:14b', 'qwen2.5:14b', 'gemma4:12b', 'qwen3.5:9b']);
+
 // Estimate local-model duration from file size/count and whether OCR/vision is needed.
 // Used to warn users when a task will keep the (strictly serial) queue busy for a long time.
 function estimateTaskMinutes(task) {
@@ -1903,7 +1907,7 @@ async function runAutoReview(taskId, options = {}) {
   // 用户在创建任务时指定的主审模型优先；复核模型自动错开，保证交叉检验有效
   if (task.analysisModel) {
     route.analysisModel = task.analysisModel;
-    const pool = ['qwen3:14b', 'qwen2.5:14b', 'gemma4:12b', 'qwen3.5:9b', 'qwen3.5:27b-q4_K_M'];
+    const pool = ['qwen3:14b', 'qwen2.5:14b', 'gemma4:12b', 'qwen3.5:9b'];
     if (route.crossCheckModel === route.analysisModel) {
       route.crossCheckModel = pool.find((m) => m !== route.analysisModel) || route.crossCheckModel;
     }
@@ -1913,11 +1917,24 @@ async function runAutoReview(taskId, options = {}) {
   if (isRecheck && prevReview?.ruleMeta) {
     const prevAnalysis = prevReview.ruleMeta.analysisModel || route.analysisModel;
     const prevCross = prevReview.ruleMeta.crossCheckModel || route.crossCheckModel;
-    const candidates = ['qwen3.5:27b-q4_K_M', 'qwen3:14b', 'qwen2.5:14b', 'gemma4:12b', 'qwen3.5:9b'];
+    const candidates = ['qwen3:14b', 'qwen2.5:14b', 'gemma4:12b', 'qwen3.5:9b'];
     const altPool = candidates.filter((m) => m !== prevAnalysis);
     route.analysisModel = options.analysisModel || altPool[0] || route.analysisModel;
     route.crossCheckModel = options.crossCheckModel || candidates.find((m) => m !== route.analysisModel && m !== prevCross) || route.crossCheckModel;
     route.tier = reviewRules.modelTier(route.analysisModel);
+  }
+  // 显存安全兜底：27B(17.5GB) 超出本机 6GB 显存，长文本推理必在 ~305s 后 fetch failed。
+  // 统一降级到本机稳定模型，保证存量任务/手动重启任务也能执行完成，不再反复断连。
+  if (!VRAM_SAFE_MODELS.has(route.analysisModel)) {
+    pushTimeline(task, 'system', '显存保护·自动降级模型',
+      `所选 ${route.analysisModel} 超出本机 6GB 显存，长文本推理会超时中断；已自动降级为 qwen3:14b 以保证任务完成`);
+    route.analysisModel = 'qwen3:14b';
+    if (route.crossCheckModel === route.analysisModel || !VRAM_SAFE_MODELS.has(route.crossCheckModel)) {
+      route.crossCheckModel = 'qwen2.5:14b';
+    }
+    route.tier = reviewRules.modelTier(route.analysisModel);
+  } else if (!VRAM_SAFE_MODELS.has(route.crossCheckModel)) {
+    route.crossCheckModel = 'qwen2.5:14b';
   }
   pushTimeline(task, 'system', isRecheck ? `第${round}次审核开始（再次执行）` : '自动校验开始',
     `${route.analysisModel} 主审 + ${route.crossCheckModel} 复核（准确优先）${isRecheck ? '；已换用不同模型并复核上次流程' : ''}`);
@@ -4089,7 +4106,8 @@ async function handleApi(req, res, pathname, method) {
     };
     const cp = modelProfiles.CATEGORY_PROFILES[category] || modelProfiles.CATEGORY_PROFILES['其他'];
     const defaultModel = defaults.primaryAnalysisModel || defaults.localModel || 'qwen3:14b';
-    const options = modelProfiles.optionsFor(category, installed, defaultModel, estimateFor);
+    const options = modelProfiles.optionsFor(category, installed, defaultModel, estimateFor)
+      .filter((m) => VRAM_SAFE_MODELS.has(m.name));
     return sendJson(res, 200, {
       category,
       dimensions: modelProfiles.DIMENSIONS,

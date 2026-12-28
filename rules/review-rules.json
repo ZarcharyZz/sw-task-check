@@ -1095,10 +1095,10 @@
     "models": {
       "triage": "qwen3.5:4b",
       "parseAndOcr": "qwen3.5:9b",
-      "primaryAnalysis": "qwen3.5:27b-q4_K_M",
-      "crossCheck": "qwen3:14b",
+      "primaryAnalysis": "qwen3:14b",
+      "crossCheck": "qwen2.5:14b",
       "lightCrossCheck": "qwen3.5:9b",
-      "arbiter": "qwen3.5:27b-q4_K_M"
+      "arbiter": "qwen3:14b"
     },
     "byCategory": {
       "申请文件审核": {

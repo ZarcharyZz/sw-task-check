@@ -56,7 +56,8 @@ const PROFILES = {
     },
   },
   'qwen3.5:27b-q4_K_M': {
-    params: '27B', label: 'Qwen3.5 27B（高精度）', speed: 4,
+    params: '27B', label: 'Qwen3.5 27B（本机显存不足·已停用）', speed: 4,
+    unsupported: true,
     dims: {
       context: { level: 5, text: '参数量最高，长文本与复杂逻辑承载最强（受 num_ctx 限制）' },
       formCheck: { level: 5, text: '形式项逐条核对最细致，适合高风险递交前终检' },
