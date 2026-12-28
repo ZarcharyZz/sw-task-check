@@ -752,9 +752,10 @@ function isTerminal(task) {
   return ['completed', 'cancelled', 'archived'].includes(task.status);
 }
 
-// 本机 6GB 显存可稳定承载的审核模型白名单。27B(17.5GB) 超出显存，长文本推理必超时，
-// 从模型选择、路由、执行三处统一排除，避免反复 fetch failed。
-const VRAM_SAFE_MODELS = new Set(['qwen3:14b', 'qwen2.5:14b', 'gemma4:12b', 'qwen3.5:9b']);
+// 本机可运行的审核模型白名单。27B(17.5GB) 在 6GB 显存下走 CPU 回退，长文本推理需 4~6 分钟，
+// 曾因 Node fetch 默认 headersTimeout=300s 被误判 fetch failed；ollamaGenerate 改用 http.request
+// 后已无 300s 限制，27B 可稳定运行，故重新纳入可选池（执行层仍做兜底校验）。
+const VRAM_SAFE_MODELS = new Set(['qwen3:14b', 'qwen2.5:14b', 'gemma4:12b', 'qwen3.5:9b', 'qwen3.5:27b-q4_K_M']);
 
 // Estimate local-model duration from file size/count and whether OCR/vision is needed.
 // Used to warn users when a task will keep the (strictly serial) queue busy for a long time.
@@ -1256,6 +1257,45 @@ function jsonFromText(text) {
   return null;
 }
 
+// 长耗时本地模型推理专用 HTTP POST：Node 内置 fetch(undici) 默认 headersTimeout=300000ms，
+// stream:false 时需等全部生成才返回响应头，27B 等大模型超过 300 秒即被误判 fetch failed。
+// 用 http.request 绕开该硬限制，仅受外层 40 分钟强杀与紧急中止约束。
+function ollamaPostLong(baseUrl, apiPath, payload, signal) {
+  return new Promise((resolve, reject) => {
+    let u;
+    try {
+      u = new URL(String(baseUrl || 'http://127.0.0.1:11434').replace(/\/$/, '') + apiPath);
+    } catch (e) { return reject(e); }
+    const data = JSON.stringify(payload);
+    const lib = u.protocol === 'https:' ? require('https') : http;
+    const req = lib.request({
+      hostname: u.hostname,
+      port: u.port || (u.protocol === 'https:' ? 443 : 80),
+      path: u.pathname + u.search,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) },
+    }, (res) => {
+      let raw = '';
+      res.setEncoding('utf8');
+      res.on('data', (c) => { raw += c; });
+      res.on('end', () => {
+        if (res.statusCode < 200 || res.statusCode >= 300) {
+          return reject(new Error(`Ollama HTTP ${res.statusCode}`));
+        }
+        try { resolve(JSON.parse(raw)); } catch (e) { reject(new Error('Ollama 响应解析失败: ' + e.message)); }
+      });
+    });
+    req.on('error', reject);
+    req.on('socket', (socket) => { socket.setTimeout(0); });
+    if (signal) {
+      if (signal.aborted) { req.destroy(new Error('Aborted')); return; }
+      signal.addEventListener('abort', () => req.destroy(new Error('Aborted')), { once: true });
+    }
+    req.write(data);
+    req.end();
+  });
+}
+
 async function ollamaGenerate(model, prompt, jsonMode = true, maxTokens = null) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 40 * 60 * 1000);
@@ -1278,14 +1318,7 @@ async function ollamaGenerate(model, prompt, jsonMode = true, maxTokens = null) 
     };
     // qwen3 / qwen3.5 default to thinking mode; disable it for structured extraction/review.
     if (name.includes('qwen3')) body.think = false;
-    const response = await fetch(`${db.settings.ollamaBase}/api/generate`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    });
-    if (!response.ok) throw new Error(`Ollama HTTP ${response.status}`);
-    const data = await response.json();
+    const data = await ollamaPostLong(db.settings.ollamaBase, '/api/generate', body, controller.signal);
     appendAuditChain({
       type: 'model_call', action: 'ollama_generate', actorName: 'system',
       detail: { model, jsonMode, promptChars: String(prompt || '').length, outChars: String(data.response || '').length, durationMs: Date.now() - t0, ok: true },
@@ -1907,7 +1940,7 @@ async function runAutoReview(taskId, options = {}) {
   // 用户在创建任务时指定的主审模型优先；复核模型自动错开，保证交叉检验有效
   if (task.analysisModel) {
     route.analysisModel = task.analysisModel;
-    const pool = ['qwen3:14b', 'qwen2.5:14b', 'gemma4:12b', 'qwen3.5:9b'];
+    const pool = ['qwen3:14b', 'qwen2.5:14b', 'gemma4:12b', 'qwen3.5:9b', 'qwen3.5:27b-q4_K_M'];
     if (route.crossCheckModel === route.analysisModel) {
       route.crossCheckModel = pool.find((m) => m !== route.analysisModel) || route.crossCheckModel;
     }
@@ -1917,17 +1950,17 @@ async function runAutoReview(taskId, options = {}) {
   if (isRecheck && prevReview?.ruleMeta) {
     const prevAnalysis = prevReview.ruleMeta.analysisModel || route.analysisModel;
     const prevCross = prevReview.ruleMeta.crossCheckModel || route.crossCheckModel;
-    const candidates = ['qwen3:14b', 'qwen2.5:14b', 'gemma4:12b', 'qwen3.5:9b'];
+    const candidates = ['qwen3.5:27b-q4_K_M', 'qwen3:14b', 'qwen2.5:14b', 'gemma4:12b', 'qwen3.5:9b'];
     const altPool = candidates.filter((m) => m !== prevAnalysis);
     route.analysisModel = options.analysisModel || altPool[0] || route.analysisModel;
     route.crossCheckModel = options.crossCheckModel || candidates.find((m) => m !== route.analysisModel && m !== prevCross) || route.crossCheckModel;
     route.tier = reviewRules.modelTier(route.analysisModel);
   }
-  // 显存安全兜底：27B(17.5GB) 超出本机 6GB 显存，长文本推理必在 ~305s 后 fetch failed。
-  // 统一降级到本机稳定模型，保证存量任务/手动重启任务也能执行完成，不再反复断连。
+  // 模型白名单兜底：仅允许本机已安装且可稳定运行的模型，未知/未安装模型降级到 qwen3:14b。
+  // 27B 已在白名单内（长推理走无 300s 限制的 http.request），可正常选用。
   if (!VRAM_SAFE_MODELS.has(route.analysisModel)) {
-    pushTimeline(task, 'system', '显存保护·自动降级模型',
-      `所选 ${route.analysisModel} 超出本机 6GB 显存，长文本推理会超时中断；已自动降级为 qwen3:14b 以保证任务完成`);
+    pushTimeline(task, 'system', '模型保护·自动降级',
+      `所选 ${route.analysisModel} 不在本机可运行模型清单内；已自动降级为 qwen3:14b 以保证任务完成`);
     route.analysisModel = 'qwen3:14b';
     if (route.crossCheckModel === route.analysisModel || !VRAM_SAFE_MODELS.has(route.crossCheckModel)) {
       route.crossCheckModel = 'qwen2.5:14b';
@@ -2762,7 +2795,7 @@ async function handleApi(req, res, pathname, method) {
       .map((t) => {
         const li = lineageById.get(t.id) || {};
         return {
-          id: t.id, kind: 'review', title: t.title, caseNo: (db.cases.find((c) => c.id === t.caseId) || {}).caseNo || '',
+          id: t.id, caseId: t.caseId, kind: 'review', title: t.title, caseNo: (db.cases.find((c) => c.id === t.caseId) || {}).caseNo || '',
           status: t.status, progressPercent: taskProgressPercent(t),
           outputs: (t.reviewOutputs || []).map((o) => ({ name: o.name, label: o.label || `第${o.round}次审核`, round: o.round })),
           createdAt: t.createdAt, updatedAt: t.updatedAt, finalResult: t.finalResult || '',
@@ -4484,10 +4517,12 @@ async function handleApi(req, res, pathname, method) {
     const flowAudit = auditPreviousFlow(task, round);
     resetForRerun(task);
     task.reviewRound = round;
-    pushTimeline(task, user.id, '发起再次执行', `第${round}次审核：自查上次流程并换用不同模型交叉检查`);
+    const requestedModel = body.analysisModel && modelProfiles.PROFILES[body.analysisModel] ? body.analysisModel : null;
+    if (requestedModel) task.analysisModel = requestedModel;
+    pushTimeline(task, user.id, '发起再次执行', `第${round}次审核：自查上次流程并换用不同模型交叉检查${requestedModel ? `；指定主审模型 ${requestedModel}` : ''}`);
     persist('tasks');
-    addAudit(user, 'recheck_review', { taskId: task.id, round, flowIssues: flowAudit.issues.length });
-    enqueueAnalysis(task.id, { recheck: true, round, flowAudit, prevReview });
+    addAudit(user, 'recheck_review', { taskId: task.id, round, flowIssues: flowAudit.issues.length, analysisModel: requestedModel || null });
+    enqueueAnalysis(task.id, { recheck: true, round, flowAudit, prevReview, analysisModel: requestedModel || undefined });
     return sendJson(res, 200, { ok: true, round, flowAudit, task });
   }
 

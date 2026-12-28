@@ -2027,7 +2027,7 @@ async function loadHistory() {
       const isGraph = it.kind === 'graph';
       const outputs = (it.outputs || []).map((o) => isGraph
         ? `<a href="/api/graph-translations/${encodeURIComponent(it.id)}/file?name=${encodeURIComponent('final/' + o.name)}" target="_blank" rel="noopener">${esc(o.name)}</a>`
-        : reportLink((it.caseNo || it.id), o.name, o.name)).join('<br>');
+        : reportLink((it.caseId || it.caseNo || it.id), o.name, o.name)).join('<br>');
       const statusTxt = isGraph ? (GT_STATUS[it.status] || it.status) : statusLabel(it.status);
       const bpTag = it.breakpoint && it.breakpoint.broken ? `<span class="status overdue" title="${esc(it.breakpoint.reason || '')}">待断点恢复</span>` : '';
       return `<tr><td>${esc(it.title)}</td><td>${isGraph ? '<span class="tag">图形翻译</span>' : '审核任务'}</td>
