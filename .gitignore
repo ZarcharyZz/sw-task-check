@@ -22,3 +22,6 @@ __pycache__/
 Thumbs.db
 UPDATES_ALERT.md
 tests/results/
+
+# 从案件自动提取的待审词条（含案件号，属业务数据）
+rules/termbank/glossary_pending.json
